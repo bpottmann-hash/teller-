@@ -81,3 +81,11 @@ $$;
 
 revoke all on function public.log_health(text, numeric, numeric, date) from public;
 grant execute on function public.log_health(text, numeric, numeric, date) to anon, authenticated;
+
+-- 5) Zugriff über die Data API erlauben (nötig, wenn „Grant API access to new tables
+--    automatically" beim Anlegen des Projekts nicht angehakt war). Die RLS-Regeln oben
+--    sorgen weiterhin dafür, dass jeder nur seine eigenen Daten sieht.
+grant usage on schema public to anon, authenticated;
+grant select, insert, update on public.app_state     to authenticated;
+grant select, insert, update on public.health_tokens to authenticated;
+grant select                 on public.health_days   to authenticated;
