@@ -43,7 +43,7 @@ export interface DiaryEntry extends Macros {
   meal: MealKey;
   name: string;
   amount: string; // z. B. "150 g" oder "1 Portion"
-  source: 'zutat' | 'openfoodfacts' | 'rezept' | 'schnell';
+  source: 'zutat' | 'openfoodfacts' | 'rezept' | 'schnell' | 'eigen';
   createdAt: number;
 }
 
@@ -61,6 +61,32 @@ export interface DayExtras {
   t?: number;
 }
 
+/** Selbst angelegtes Lebensmittel (Werte je 100 g bzw. 100 ml). */
+export interface CustomFood {
+  id: string;
+  name: string;
+  brand?: string;
+  unit: 'g' | 'ml';
+  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  servingG?: number;
+  servingLabel?: string;
+  barcode?: string;
+  createdAt: number;
+}
+
+/** Gemerktes Lebensmittel (Momentaufnahme, damit es auch offline klappt). */
+export interface FavoriteFood {
+  key: string;
+  name: string;
+  brand?: string;
+  image?: string;
+  unit: 'g' | 'ml';
+  per100: { kcal: number; protein: number; carbs: number; fat: number };
+  servingG?: number;
+  servingLabel?: string;
+  source: 'zutat' | 'openfoodfacts' | 'eigen';
+}
+
 export interface Settings {
   activityBonus: boolean; // Bonus-kcal für Schritte über dem Alltagsniveau
 }
@@ -72,6 +98,8 @@ export interface AppState {
   weights: WeightEntry[];
   extras: Record<string, DayExtras>;
   favorites: string[]; // Rezept-IDs
+  customFoods: CustomFood[];
+  foodFavorites: FavoriteFood[];
   settings: Settings;
   deleted: string[]; // gelöschte Eintrags-IDs (damit Sync sie nicht wiederbringt)
   profileUpdatedAt: number;

@@ -1,9 +1,11 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ChevronLeft, Loader2, Search, Zap } from 'lucide-react';
+import { ChevronLeft, Loader2, Pencil, Plus, Search, Star, Zap } from 'lucide-react';
 import { INGREDIENTS } from '../data/ingredients';
 import { lookupBarcode, searchProducts, type FoodItem } from '../lib/off';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, useAppState } from '../lib/store';
+import type { CustomFood, FavoriteFood } from '../lib/types';
+import CustomFoodForm from './CustomFoodForm';
 import type { MealKey } from '../lib/types';
 import Scanner, { warmUpScanner } from './Scanner';
 import { fmt, NumInput, RECIPE_BG, Seg, Sheet, toast } from './ui';
@@ -49,9 +51,12 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
   const [loading, setLoading] = useState(false);
   const [picked, setPicked] = useState<FoodItem | null>(null);
   const [scanState, setScanState] = useState<'idle' | 'loading' | 'notfound'>('idle');
-  const { entries } = useAppState();
+  const [form, setForm] = useState<null | { barcode?: string; edit?: CustomFood }>(null);
+  const [lastCode, setLastCode] = useState<string | undefined>();
+  const { entries, customFoods, foodFavorites } = useAppState();
+  const customItems = useMemo(() => customFoods.map(customToItem), [customFoods]);
 
-  useEffect(() => { if (open) { warmUpScanner(); setMeal(meal); setPicked(null); setQ(''); setMode('suche'); setScanState('idle'); } }, [open, meal]);
+  useEffect(() => { if (open) { warmUpScanner(); setMeal(meal); setPicked(null); setForm(null); setQ(''); setMode('suche'); setScanState('idle'); } }, [open, meal]);
 
   // Zuletzt gegessen (eindeutig nach Name)
   const recent = useMemo(() => {
@@ -76,6 +81,12 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
     return scored.slice(0, 15).map((x) => x.i);
   }, [q]);
 
+  const custom = useMemo(() => {
+    const words = norm(q.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length || words.join('').length < 2) return [];
+    return customItems.filter((i) => words.every((w) => norm(`${i.name} ${i.brand ?? ''}`).includes(w)));
+  }, [q, customItems]);
+
   const recipes = useMemo(() => {
     const n = norm(q.trim());
     if (n.length < 2) return [];
@@ -95,19 +106,23 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
   }, [q]);
 
   const onCode = useCallback(async (code: string) => {
+    setLastCode(code);
+    // eigene Lebensmittel mit diesem Barcode zuerst
+    const own = customFoods.find((c) => c.barcode === code);
+    if (own) { setPicked(customToItem(own)); setScanState('idle'); return; }
     setScanState('loading');
     try {
       const item = await lookupBarcode(code);
       if (item) { setPicked(item); setScanState('idle'); }
       else setScanState('notfound');
     } catch { setScanState('notfound'); }
-  }, []);
+  }, [customFoods]);
 
   const mealSeg = <Seg value={m} options={[['fruehstueck', 'Früh'], ['mittag', 'Mittag'], ['abend', 'Abend'], ['snack', 'Snack']]} onChange={setMeal} />;
 
   return (
-    <Sheet open={open} onClose={onClose} title={picked ? 'Menge wählen' : `Zu ${MEAL_LABEL[m]} hinzufügen`}
-      headerExtra={!picked && (
+    <Sheet open={open} onClose={onClose} title={form ? 'Eigenes Lebensmittel' : picked ? 'Menge wählen' : `Zu ${MEAL_LABEL[m]} hinzufügen`}
+      headerExtra={!picked && !form && (
         <>
           <Seg value={mode} options={[['suche', 'Suchen'], ['scan', 'Scannen'], ['schnell', 'Schnell']]} onChange={setMode} />
           {mode === 'suche' && (
@@ -118,8 +133,15 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
           )}
         </>
       )}>
-      {picked ? (
-        <Amount item={picked} meal={m} mealSeg={mealSeg} onBack={() => setPicked(null)} onAdd={(grams, label) => {
+      {form ? (
+        <CustomFoodForm initial={form.edit} barcode={form.barcode} onBack={() => setForm(null)}
+          onSaved={(food) => { setForm(null); setPicked(customToItem(food)); }} />
+      ) : picked ? (
+        <Amount item={picked} meal={m} mealSeg={mealSeg} onBack={() => setPicked(null)}
+          isFavorite={foodFavorites.some((f) => f.key === picked.key)}
+          onToggleFavorite={() => { actions.toggleFoodFavorite(toFavorite(picked)); }}
+          onEdit={picked.customId ? () => { const c = customFoods.find((x) => x.id === picked.customId); if (c) { setPicked(null); setForm({ edit: c }); } } : undefined}
+          onAdd={(grams, label) => {
           const k = grams / 100;
           actions.addEntry({
             date, meal: m, name: picked.brand && picked.source === 'openfoodfacts' ? `${picked.name} (${picked.brand})` : picked.name,
@@ -136,15 +158,27 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
           <div className="card center" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <div style={{ fontSize: 36 }}>🤷</div>
             <b>Produkt nicht gefunden</b>
-            <p className="sub">Nicht jedes Produkt ist in Open Food Facts. Nutze „Schnell" und übertrage die Werte von der Packung.</p>
+            <p className="sub">Nicht jedes Produkt ist in Open Food Facts. Leg es einmal mit den Werten von der Packung an – beim nächsten Scan erkennt Teller es sofort.</p>
+            <button className="btn" onClick={() => { setScanState('idle'); setForm({ barcode: lastCode }); }}><Plus size={16} /> Als eigenes Lebensmittel anlegen</button>
             <button className="btn secondary" onClick={() => setScanState('idle')}>Nochmal scannen</button>
-            <button className="btn ghost" onClick={() => setMode('schnell')}>Schnell-Eintrag</button>
           </div>
         ) : <Scanner onCode={onCode} />
       ) : mode === 'schnell' ? (
         <QuickAdd meal={m} mealSeg={mealSeg} date={date} onDone={onClose} />
       ) : (
         <>
+          {q.trim().length < 2 && (
+            <button className="food-row" onClick={() => setForm({})}>
+              <div className="food-thumb"><Plus size={20} color="var(--brand)" /></div>
+              <div className="grow"><div className="bold">Eigenes Lebensmittel anlegen</div><div className="small muted">Werte von der Packung übernehmen</div></div>
+            </button>
+          )}
+          {q.trim().length < 2 && foodFavorites.length > 0 && (
+            <>
+              <div className="small bold muted">Favoriten</div>
+              {foodFavorites.map((f) => <FoodRow key={f.key} item={favToItem(f)} favorite onClick={() => setPicked(favToItem(f))} />)}
+            </>
+          )}
           {q.trim().length < 2 && recent.length > 0 && (
             <>
               <div className="small bold muted">Zuletzt gegessen</div>
@@ -160,9 +194,11 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
               ))}
             </>
           )}
-          {q.trim().length < 2 && recent.length === 0 && (
+          {q.trim().length < 2 && recent.length === 0 && foodFavorites.length === 0 && (
             <div className="card center sub">Tippe z. B. „Kaffee", „Brötchen", „Skyr" oder eine Marke – oder scanne den Barcode.</div>
           )}
+          {custom.length > 0 && <div className="small bold muted">Eigene Lebensmittel</div>}
+          {custom.map((i) => <FoodRow key={i.key} item={i} onClick={() => setPicked(i)} />)}
           {recipes.length > 0 && <div className="small bold muted">Rezepte</div>}
           {recipes.map((r) => (
             <button key={r.id} className="food-row" onClick={() => { onClose(); onOpenRecipe(r); }}>
@@ -181,12 +217,23 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
   );
 }
 
-function FoodRow({ item, onClick }: { item: FoodItem; onClick: () => void }) {
+function customToItem(c: CustomFood): FoodItem {
+  return { key: `eigen:${c.id}`, customId: c.id, name: c.name, brand: c.brand, unit: c.unit, per100: c.per100, servingG: c.servingG, servingLabel: c.servingLabel, source: 'eigen' };
+}
+function favToItem(f: FavoriteFood): FoodItem {
+  return { ...f, customId: f.source === 'eigen' ? f.key.slice(6) : undefined };
+}
+function toFavorite(i: FoodItem): FavoriteFood {
+  return { key: i.key, name: i.name, brand: i.brand, image: i.image, unit: i.unit, per100: i.per100, servingG: i.servingG, servingLabel: i.servingLabel, source: i.source };
+}
+const thumb = (item: FoodItem) => item.source === 'eigen' ? '⭐️' : item.source === 'zutat' ? (item.unit === 'ml' ? '🥤' : '🥬') : '🛒';
+
+function FoodRow({ item, onClick, favorite }: { item: FoodItem; onClick: () => void; favorite?: boolean }) {
   return (
     <button className="food-row" onClick={onClick}>
-      {item.image ? <img src={item.image} alt="" loading="lazy" /> : <div className="food-thumb">{item.source === 'zutat' ? (item.unit === 'ml' ? '🥤' : '🥬') : '🛒'}</div>}
+      {item.image ? <img src={item.image} alt="" loading="lazy" /> : <div className="food-thumb">{item.source === 'eigen' ? '✏️' : thumb(item)}</div>}
       <div className="grow">
-        <div className="bold ellipsis">{item.name}</div>
+        <div className="bold ellipsis">{favorite && <Star size={12} fill="var(--carbs)" color="var(--carbs)" style={{ marginRight: 4, verticalAlign: -1 }} />}{item.name}</div>
         <div className="small muted ellipsis">{item.brand ?? ''}</div>
       </div>
       <div className="small" style={{ textAlign: 'right' }}><b>{item.per100.kcal}</b><div className="muted">kcal/100 {item.unit}</div></div>
@@ -194,7 +241,10 @@ function FoodRow({ item, onClick }: { item: FoodItem; onClick: () => void }) {
   );
 }
 
-function Amount({ item, mealSeg, onBack, onAdd }: { item: FoodItem; meal: MealKey; mealSeg: React.ReactNode; onBack: () => void; onAdd: (g: number, label: string) => void }) {
+function Amount({ item, mealSeg, onBack, onAdd, isFavorite, onToggleFavorite, onEdit }: {
+  item: FoodItem; meal: MealKey; mealSeg: React.ReactNode; onBack: () => void; onAdd: (g: number, label: string) => void;
+  isFavorite: boolean; onToggleFavorite: () => void; onEdit?: () => void;
+}) {
   const [unit, setUnit] = useState<'g' | 'portion'>(item.servingG ? 'portion' : 'g');
   const [val, setVal] = useState(item.servingG ? 1 : 100);
   const u = item.unit === 'ml' ? 'ml' : 'g';
@@ -206,8 +256,12 @@ function Amount({ item, mealSeg, onBack, onAdd }: { item: FoodItem; meal: MealKe
     <>
       <button className="row small bold" style={{ color: 'var(--brand)' }} onClick={onBack}><ChevronLeft size={16} /> Zurück</button>
       <div className="card row">
-        {item.image ? <img src={item.image} alt="" style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} /> : <div className="food-thumb" style={{ width: 64, height: 64 }}>{item.unit === 'ml' ? '🥤' : item.source === 'zutat' ? '🥬' : '🛒'}</div>}
+        {item.image ? <img src={item.image} alt="" style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} /> : <div className="food-thumb" style={{ width: 64, height: 64 }}>{item.source === 'eigen' ? '✏️' : thumb(item)}</div>}
         <div className="grow"><h3>{item.name}</h3><div className="small muted">{item.brand}</div></div>
+        {onEdit && <button className="icon-btn" onClick={onEdit} aria-label="Bearbeiten"><Pencil size={16} /></button>}
+        <button className="icon-btn" onClick={() => { onToggleFavorite(); toast(isFavorite ? 'Aus Favoriten entfernt' : 'Zu Favoriten hinzugefügt'); }} aria-label="Favorit">
+          <Star size={18} fill={isFavorite ? 'var(--carbs)' : 'none'} color={isFavorite ? 'var(--carbs)' : 'var(--ink)'} />
+        </button>
       </div>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {item.servingG && <Seg value={unit} options={[['portion', item.servingLabel ?? 'Portion'], ['g', u === 'ml' ? 'Milliliter' : 'Gramm']]} onChange={(u) => { setUnit(u); setVal(u === 'g' ? Math.round(item.servingG!) : 1); }} />}

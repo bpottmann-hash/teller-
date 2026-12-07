@@ -1,4 +1,4 @@
-import type { AppState, DayExtras, WeightEntry } from './types';
+import type { AppState, CustomFood, DayExtras, WeightEntry } from './types';
 
 /**
  * Führt zwei Stände (z. B. iPhone und Server) zusammen, ohne Daten zu verlieren:
@@ -26,6 +26,12 @@ export function mergeStates(a: AppState, b: AppState): AppState {
     if (!cur || (x.t ?? 0) > (cur.t ?? 0)) extras[d] = x;
   }
 
+  // Eigene Lebensmittel: Vereinigung nach ID, gelöschte bleiben gelöscht
+  const custom = new Map<string, CustomFood>();
+  for (const c of [...a.customFoods, ...b.customFoods]) if (!del.has(`eigen:${c.id}`) && !custom.has(c.id)) custom.set(c.id, c);
+  const newerFirst = b.updatedAt > a.updatedAt ? [b, a] : [a, b];
+  for (const c of newerFirst[0].customFoods) if (custom.has(c.id)) custom.set(c.id, c);
+
   const newer = b.updatedAt > a.updatedAt ? b : a;
   const profileSrc = b.profileUpdatedAt > a.profileUpdatedAt ? b : a;
 
@@ -37,6 +43,8 @@ export function mergeStates(a: AppState, b: AppState): AppState {
     weights: [...weights.values()].sort((x, y) => x.date.localeCompare(y.date)),
     extras,
     favorites: newer.favorites,
+    customFoods: [...custom.values()].sort((x, y) => x.createdAt - y.createdAt),
+    foodFavorites: newer.foodFavorites.filter((f) => !del.has(f.key)),
     settings: newer.settings,
     deleted,
     updatedAt: Math.max(a.updatedAt, b.updatedAt),

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, DayExtras, DiaryEntry, Profile, Settings } from './types';
+import type { AppState, CustomFood, DayExtras, DiaryEntry, FavoriteFood, MealKey, Profile, Settings } from './types';
 
 /**
  * Lokaler Speicher (localStorage). Die App funktioniert komplett offline;
@@ -8,7 +8,7 @@ import type { AppState, DayExtras, DiaryEntry, Profile, Settings } from './types
 const KEY = 'teller:v1';
 
 export const emptyState = (): AppState => ({
-  version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [],
+  version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [], customFoods: [], foodFavorites: [],
   settings: { activityBonus: true }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
 });
 
@@ -16,7 +16,7 @@ export const emptyState = (): AppState => ({
 export function normalize(raw: Partial<AppState> | null | undefined): AppState {
   const e = emptyState();
   if (!raw) return e;
-  return { ...e, ...raw, settings: { ...e.settings, ...(raw.settings ?? {}) }, deleted: raw.deleted ?? [], extras: raw.extras ?? {} };
+  return { ...e, ...raw, settings: { ...e.settings, ...(raw.settings ?? {}) }, deleted: raw.deleted ?? [], extras: raw.extras ?? {}, customFoods: raw.customFoods ?? [], foodFavorites: raw.foodFavorites ?? [] };
 }
 
 function load(): AppState {
@@ -64,6 +64,11 @@ export const todayISO = (d = new Date()) => {
 
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
 
+export const customToFavorite = (c: CustomFood): FavoriteFood => ({
+  key: `eigen:${c.id}`, name: c.name, brand: c.brand, unit: c.unit, per100: c.per100,
+  servingG: c.servingG, servingLabel: c.servingLabel, source: 'eigen',
+});
+
 export const actions = {
   saveProfile(profile: Profile) {
     const now = Date.now();
@@ -91,6 +96,35 @@ export const actions = {
   toggleFavorite(id: string) {
     const f = state.favorites.includes(id) ? state.favorites.filter((x) => x !== id) : [...state.favorites, id];
     set({ ...state, favorites: f });
+  },
+  saveCustomFood(f: Omit<CustomFood, 'id' | 'createdAt'> & { id?: string }): CustomFood {
+    const existing = f.id ? state.customFoods.find((c) => c.id === f.id) : undefined;
+    const food: CustomFood = { ...f, id: f.id ?? uid(), createdAt: existing?.createdAt ?? Date.now() };
+    const customFoods = existing ? state.customFoods.map((c) => (c.id === food.id ? food : c)) : [...state.customFoods, food];
+    // gemerkten Favoriten mit aktualisieren
+    const foodFavorites = state.foodFavorites.map((x) => (x.key === `eigen:${food.id}` ? { ...x, ...customToFavorite(food) } : x));
+    set({ ...state, customFoods, foodFavorites });
+    return food;
+  },
+  deleteCustomFood(id: string) {
+    set({
+      ...state,
+      customFoods: state.customFoods.filter((c) => c.id !== id),
+      foodFavorites: state.foodFavorites.filter((x) => x.key !== `eigen:${id}`),
+      deleted: [...state.deleted, `eigen:${id}`].slice(-1000),
+    });
+  },
+  toggleFoodFavorite(f: FavoriteFood) {
+    const has = state.foodFavorites.some((x) => x.key === f.key);
+    set({ ...state, foodFavorites: has ? state.foodFavorites.filter((x) => x.key !== f.key) : [f, ...state.foodFavorites] });
+  },
+  /** Alle Einträge einer Mahlzeit von einem anderen Tag übernehmen. */
+  copyMeal(fromDate: string, toDate: string, meal: MealKey): number {
+    const src = state.entries.filter((e) => e.date === fromDate && e.meal === meal);
+    const now = Date.now();
+    const copies = src.map((e, i) => ({ ...e, id: uid(), date: toDate, createdAt: now + i }));
+    set({ ...state, entries: [...state.entries, ...copies] });
+    return copies.length;
   },
   setSettings(patch: Partial<Settings>) {
     set({ ...state, settings: { ...state.settings, ...patch } });

@@ -1,14 +1,18 @@
-import { useMemo, useRef } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { Download, Pencil, Share, Upload } from 'lucide-react';
 import { calcTargets, EVERYDAY_LABEL, GOAL_LABEL, JOB_LABEL, SPORT_LABEL } from '../lib/calc';
-import { actions } from '../lib/store';
+import { actions, useAppState } from '../lib/store';
+import type { CustomFood } from '../lib/types';
+import CustomFoodForm from './CustomFoodForm';
 import type { Profile } from '../lib/types';
 import { AccountCard, HealthCard } from './CloudCards';
-import { fmt, toast } from './ui';
+import { fmt, Sheet, toast } from './ui';
 
 export default function ProfileView({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
   const t = useMemo(() => calcTargets(profile), [profile]);
   const file = useRef<HTMLInputElement>(null);
+  const { customFoods, foodFavorites } = useAppState();
+  const [editing, setEditing] = useState<CustomFood | null | 'neu'>(null);
   const isStandalone = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone);
 
   const rows: [string, string][] = [
@@ -42,6 +46,23 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn secondary" style={{ marginTop: 12 }} onClick={onEdit}><Pencil size={16} /> Analyse neu durchführen</button>
       </div>
 
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+        <div className="row between"><h3>✏️ Eigene Lebensmittel</h3><span className="small muted">{foodFavorites.length} Favoriten</span></div>
+        {customFoods.length === 0 && <p className="small muted">Noch keine. Lege Produkte an, die Teller nicht kennt – z. B. beim Scannen, wenn ein Barcode nicht gefunden wird.</p>}
+        {customFoods.map((c) => (
+          <button key={c.id} className="ing-row" style={{ textAlign: 'left' }} onClick={() => setEditing(c)}>
+            <span className="ellipsis">{c.name}{c.brand ? <span className="muted small"> · {c.brand}</span> : null}</span>
+            <b className="small" style={{ whiteSpace: 'nowrap' }}>{c.per100.kcal} kcal/100 {c.unit}</b>
+          </button>
+        ))}
+        <button className="btn secondary" onClick={() => setEditing('neu')}>+ Neues Lebensmittel</button>
+      </div>
+      <Sheet open={editing !== null} onClose={() => setEditing(null)} title={editing === 'neu' ? 'Neues Lebensmittel' : 'Bearbeiten'}>
+        {editing !== null && (
+          <CustomFoodForm initial={editing === 'neu' ? undefined : editing} onBack={() => setEditing(null)} onSaved={() => setEditing(null)} addAfter={false} />
+        )}
+      </Sheet>
+
       <AccountCard />
       <HealthCard />
 
@@ -71,7 +92,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn ghost" onClick={() => { if (confirm('Wirklich alle Daten löschen?')) actions.reset(); }}>Alle Daten löschen</button>
       </div>
 
-      <p className="small muted center">Teller · Testversion 0.3<br />Produktdaten: Open Food Facts (ODbL)</p>
+      <p className="small muted center">Teller · Testversion 0.4<br />Produktdaten: Open Food Facts (ODbL)</p>
     </div>
   );
 }

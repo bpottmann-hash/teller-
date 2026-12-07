@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft, ChevronRight, Footprints, Plus, Trash2 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Footprints, Plus, RotateCcw, Trash2 } from 'lucide-react';
 import { activityBonus, BASELINE_STEPS, calcTargets } from '../lib/calc';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { MealKey, Profile } from '../lib/types';
 import AddFood, { MEAL_LABEL } from './AddFood';
-import { Bar, fmt, NumInput, RECIPE_BG, Ring } from './ui';
+import { Bar, fmt, NumInput, RECIPE_BG, Ring, toast } from './ui';
 
 const MEALS: [MealKey, string, number][] = [
   ['fruehstueck', '☕', 0.25], ['mittag', '🍲', 0.35], ['abend', '🍽️', 0.3], ['snack', '🍎', 0.1],
@@ -88,6 +88,19 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
               </div>
               <button className="add-btn" onClick={() => setAddFor(key)} aria-label={`${MEAL_LABEL[key]} hinzufügen`}><Plus size={20} /></button>
             </div>
+            {items.length === 0 && (() => {
+              const prev = entries.filter((e) => e.date === shiftDate(date, -1) && e.meal === key);
+              if (!prev.length) return null;
+              const pk = prev.reduce((a, e) => a + e.kcal, 0);
+              return (
+                <button className="row small bold" style={{ color: 'var(--brand)', gap: 6 }} onClick={() => {
+                  const n = actions.copyMeal(shiftDate(date, -1), date, key);
+                  toast(`${n} ${n === 1 ? 'Eintrag' : 'Einträge'} von gestern übernommen`);
+                }}>
+                  <RotateCcw size={14} /> Wie gestern ({prev.length === 1 ? prev[0].name : `${prev.length} Einträge`}, {fmt(pk)} kcal)
+                </button>
+              );
+            })()}
             {items.map((e) => (
               <div key={e.id} className="entry">
                 <div className="grow">

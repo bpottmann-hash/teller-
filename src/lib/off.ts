@@ -11,7 +11,8 @@ export interface FoodItem {
   servingG?: number;
   servingLabel?: string;
   unit: 'g' | 'ml';
-  source: 'openfoodfacts' | 'zutat';
+  source: 'openfoodfacts' | 'zutat' | 'eigen';
+  customId?: string;
 }
 
 const FIELDS = 'code,product_name,product_name_de,brands,nutriments,serving_quantity,serving_size,image_front_small_url,quantity';

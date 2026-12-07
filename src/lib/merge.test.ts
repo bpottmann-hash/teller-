@@ -31,4 +31,12 @@ describe('Sync-Zusammenführung', () => {
     expect(mergeStates(a, b).profile?.goal).toBe('halten');
     expect(mergeStates({ ...a, profile: null, profileUpdatedAt: 0 }, b).profile?.goal).toBe('halten');
   });
+  it('eigene Lebensmittel: vereinigt, gelöschte bleiben weg', () => {
+    const food = (id: string, name: string) => ({ id, name, unit: 'g' as const, per100: { kcal: 100, protein: 1, carbs: 1, fat: 1 }, createdAt: 1 });
+    const a = { ...emptyState(), customFoods: [food('x', 'Alt'), food('y', 'Y')], updatedAt: 1 };
+    const b = { ...emptyState(), customFoods: [food('x', 'Neu'), food('z', 'Z')], deleted: ['eigen:y'], updatedAt: 2 };
+    const m = mergeStates(a, b);
+    expect(m.customFoods.map((c) => c.id).sort()).toEqual(['x', 'z']);
+    expect(m.customFoods.find((c) => c.id === 'x')?.name).toBe('Neu');
+  });
 });
