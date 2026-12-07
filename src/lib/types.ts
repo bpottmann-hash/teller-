@@ -1,0 +1,67 @@
+export type Sex = 'm' | 'w';
+export type Goal = 'abnehmen' | 'halten' | 'aufbauen' | 'gesund';
+export type Job = 'sitzend' | 'student' | 'gemischt' | 'koerperlich';
+export type Everyday = 'wenig' | 'mittel' | 'viel';
+export type Sport = '0' | '1-3' | '4-5' | '6+';
+export type Pace = 'sanft' | 'normal' | 'zuegig';
+
+export interface Profile {
+  name: string;
+  sex: Sex;
+  age: number;
+  heightCm: number;
+  weightKg: number;
+  goalWeightKg?: number;
+  job: Job;
+  everyday: Everyday;
+  sport: Sport;
+  goal: Goal;
+  pace: Pace;
+  createdAt: string;
+}
+
+export interface Macros {
+  kcal: number;
+  protein: number;
+  carbs: number;
+  fat: number;
+}
+
+export interface Targets extends Macros {
+  bmr: number;
+  tdee: number;
+  pal: number;
+  fiber: number;
+  waterMl: number;
+}
+
+export type MealKey = 'fruehstueck' | 'mittag' | 'abend' | 'snack';
+
+export interface DiaryEntry extends Macros {
+  id: string;
+  date: string; // YYYY-MM-DD
+  meal: MealKey;
+  name: string;
+  amount: string; // z. B. "150 g" oder "1 Portion"
+  source: 'zutat' | 'openfoodfacts' | 'rezept' | 'schnell';
+  createdAt: number;
+}
+
+export interface WeightEntry {
+  date: string;
+  kg: number;
+}
+
+export interface DayExtras {
+  waterMl: number;
+  steps?: number;
+}
+
+export interface AppState {
+  version: 1;
+  profile: Profile | null;
+  entries: DiaryEntry[];
+  weights: WeightEntry[];
+  extras: Record<string, DayExtras>;
+  favorites: string[]; // Rezept-IDs
+}
