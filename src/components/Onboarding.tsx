@@ -3,7 +3,7 @@ import { ChevronLeft } from 'lucide-react';
 import { bmi, calcTargets, EVERYDAY_LABEL, GOAL_LABEL, JOB_LABEL, PACE_LABEL, SPORT_LABEL, weeksToGoal } from '../lib/calc';
 import { actions, todayISO } from '../lib/store';
 import type { Everyday, Goal, Job, Pace, Profile, Sport } from '../lib/types';
-import { fmt, Seg } from './ui';
+import { fmt, NumInput, Seg } from './ui';
 
 type Draft = Omit<Profile, 'createdAt'>;
 
@@ -40,7 +40,7 @@ function Num({ label, value, unit, onChange, step = 1 }: { label: string; value:
     <label style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
       <span className="small bold muted">{label}</span>
       <div className="row">
-        <input className="input" type="number" inputMode="decimal" step={step} value={value ?? ''} onChange={(e) => onChange(Number(e.target.value.replace(',', '.')))} />
+        <NumInput value={value} onChange={(v) => onChange(v ?? 0)} decimal={step < 1} />
         <span className="muted bold" style={{ width: 34 }}>{unit}</span>
       </div>
     </label>

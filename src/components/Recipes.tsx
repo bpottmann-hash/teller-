@@ -6,7 +6,7 @@ import { ALL_RECIPES, FILTER_TAGS, scaleGrams, type Recipe, type Tag } from '../
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { MealKey, Profile } from '../lib/types';
 import { MEAL_LABEL } from './AddFood';
-import { fmt, RECIPE_BG, Seg, toast } from './ui';
+import { fmt, NumInput, RECIPE_BG, Seg, toast } from './ui';
 
 type MealFilter = 'alle' | Recipe['meal'] | 'favoriten';
 
@@ -113,7 +113,7 @@ export function RecipeDetail({ recipe: r, profile, onBack }: { recipe: Recipe; p
         </label>
         {fit && (
           <div className="row">
-            <input className="input" type="number" inputMode="numeric" value={kcalTarget || ''} onChange={(e) => setKcalTarget(Number(e.target.value))} style={{ fontWeight: 700 }} />
+            <NumInput decimal={false} value={kcalTarget || undefined} onChange={(v) => setKcalTarget(v ?? 0)} style={{ fontWeight: 700 }} />
             <span className="small muted" style={{ whiteSpace: 'nowrap' }}>kcal / Portion</span>
           </div>
         )}

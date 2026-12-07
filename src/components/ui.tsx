@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import type React from 'react';
 import { X } from 'lucide-react';
 
 export function Ring({ value, max, size = 150, stroke = 12, children }: { value: number; max: number; size?: number; stroke?: number; children?: ReactNode }) {
@@ -78,3 +79,42 @@ export const RECIPE_BG: Record<string, string> = {
   hauptgericht: 'linear-gradient(135deg,#dff4e8,#c4ead6)',
   snack: 'linear-gradient(135deg,#fde4ec,#f9cfdd)',
 };
+
+const toText = (n: number | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','));
+const parseNum = (s: string) => {
+  const n = parseFloat(s.replace(',', '.'));
+  return Number.isFinite(n) ? n : undefined;
+};
+
+/**
+ * Zahlenfeld, das leer sein darf und Komma akzeptiert (deutsche iPhone-Tastatur).
+ * Bewusst type="text" + inputMode, weil type="number" in Safari mit Komma und
+ * führenden Nullen Probleme macht.
+ */
+export function NumInput({ value, onChange, decimal = true, className = 'input', ...rest }: {
+  value: number | undefined;
+  onChange: (v: number | undefined) => void;
+  decimal?: boolean;
+} & Omit<React.InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange' | 'type'>) {
+  const [text, setText] = useState(toText(value));
+  useEffect(() => {
+    // Nur übernehmen, wenn sich der Wert von außen geändert hat
+    if ((parseNum(text) ?? 0) !== (value ?? 0)) setText(toText(value));
+  }, [value]); // eslint-disable-line react-hooks/exhaustive-deps
+  return (
+    <input
+      {...rest}
+      className={className}
+      type="text"
+      inputMode={decimal ? 'decimal' : 'numeric'}
+      enterKeyHint="done"
+      value={text}
+      onFocus={(e) => { e.target.select(); rest.onFocus?.(e); }}
+      onChange={(e) => {
+        const raw = e.target.value.replace(decimal ? /[^\d.,]/g : /\D/g, '');
+        setText(raw);
+        onChange(parseNum(raw));
+      }}
+    />
+  );
+}

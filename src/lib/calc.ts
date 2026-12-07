@@ -122,3 +122,18 @@ export const PACE_LABEL: Record<Pace, string> = {
   normal: 'Normal',
   zuegig: 'Zügig',
 };
+
+/** Schritte, die im Aktivitätsfaktor (Alltag) schon eingerechnet sind. */
+export const BASELINE_STEPS: Record<Everyday, number> = { wenig: 5000, mittel: 7500, viel: 10000 };
+
+/**
+ * Bonus-kcal für Bewegung über dem üblichen Alltagsniveau.
+ * Grob 0,0005 kcal je Schritt und kg Körpergewicht (≈ 0,05 kcal/Schritt bei 95 kg).
+ * Sport ist schon über den PAL abgedeckt, daher zählen nur zusätzliche Schritte. Max. 600 kcal.
+ */
+export function activityBonus(p: Pick<Profile, 'everyday' | 'weightKg'>, steps: number | undefined): number {
+  if (!steps) return 0;
+  const extra = steps - BASELINE_STEPS[p.everyday];
+  if (extra <= 0) return 0;
+  return Math.min(600, Math.round((extra * 0.0005 * p.weightKg) / 10) * 10);
+}

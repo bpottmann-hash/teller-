@@ -31,7 +31,8 @@ export default defineConfig(({ mode }) => ({
             ],
           },
           workbox: {
-            globPatterns: ['**/*.{js,css,html,svg,png}'],
+            globPatterns: ['**/*.{js,css,html,svg,png,wasm}'],
+            maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             runtimeCaching: [
               {
                 urlPattern: /^https:\/\/images\.openfoodfacts\.org\//,

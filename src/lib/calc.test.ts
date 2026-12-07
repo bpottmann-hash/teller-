@@ -33,3 +33,13 @@ describe('Rechenkern', () => {
     expect(t.kcal).toBe(1200);
   });
 });
+
+import { activityBonus } from './calc';
+describe('Bewegungsbonus', () => {
+  it('erst über dem Alltagsniveau', () => {
+    expect(activityBonus(ben, 9000)).toBe(0);
+    expect(activityBonus(ben, 14000)).toBe(190); // 4.000 × 0,0475
+    expect(activityBonus(ben, 60000)).toBe(600);
+    expect(activityBonus(ben, undefined)).toBe(0);
+  });
+});

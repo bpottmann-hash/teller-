@@ -113,9 +113,9 @@ h1, h2, h3, p { margin: 0; }
 /* Scanner */
 .scanner { position: relative; border-radius: 22px; overflow: hidden; background: #000; aspect-ratio: 3 / 4; }
 .scanner video { width: 100%; height: 100%; object-fit: cover; }
-.scanner .frame { position: absolute; inset: 30% 10%; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
+.scanner .frame { position: absolute; inset: 27.5% 10%; border: 3px solid #fff; border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); }
 .scanner .line { position: absolute; left: 12%; right: 12%; height: 2px; background: var(--brand-2); top: 50%; animation: scan 1.8s ease-in-out infinite alternate; }
-@keyframes scan { from { top: 32%; } to { top: 68%; } }
+@keyframes scan { from { top: 30%; } to { top: 70%; } }
 
 /* Rezepte */
 .recipe-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }

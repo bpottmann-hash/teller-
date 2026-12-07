@@ -45,8 +45,17 @@ Adresse in **Safari** öffnen → Teilen-Symbol → **„Zum Home-Bildschirm"**.
 | `src/lib/store.ts` | Lokaler Speicher (später um Supabase-Sync erweiterbar) |
 | `src/components/` | Screens |
 
+## Konto, Sync & Apple Health (v0.2)
+
+1. Kostenloses Projekt auf supabase.com anlegen (Region Frankfurt), unter *Authentication → Providers → Email* „Confirm email" ausschalten.
+2. `supabase/schema.sql` im SQL Editor ausführen.
+3. Project URL und anon/publishable key in `src/config.ts` eintragen.
+4. In der App: Profil → Konto erstellen → „Apple Health verbinden" und der Anleitung für den Kurzbefehl folgen.
+
+Hinweis: Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung – dann einmal im Supabase-Dashboard auf „Restore" klicken.
+
 ## Fahrplan
 
-- **v0.2** – Apple Health über die Kurzbefehle-App (Schritte, aktive kcal), Sync zwischen Geräten (Supabase, kostenlos)
+- **v0.2** ✅ – schnellerer Scanner, Konto & Sync, Apple Health per Kurzbefehl, Bewegungsbonus
 - **v0.3** – Eigene Lebensmittel & Favoriten, Wochenplan, Einkaufsliste aus Rezepten
 - **v0.4** – Rezeptfotos, Benachrichtigungen

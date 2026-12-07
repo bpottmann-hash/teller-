@@ -50,11 +50,19 @@ export interface DiaryEntry extends Macros {
 export interface WeightEntry {
   date: string;
   kg: number;
+  t?: number; // Änderungszeitpunkt (für Sync)
 }
 
 export interface DayExtras {
   waterMl: number;
   steps?: number;
+  activeKcal?: number;
+  fromHealth?: boolean; // Schritte/aktive kcal kamen aus Apple Health
+  t?: number;
+}
+
+export interface Settings {
+  activityBonus: boolean; // Bonus-kcal für Schritte über dem Alltagsniveau
 }
 
 export interface AppState {
@@ -64,4 +72,8 @@ export interface AppState {
   weights: WeightEntry[];
   extras: Record<string, DayExtras>;
   favorites: string[]; // Rezept-IDs
+  settings: Settings;
+  deleted: string[]; // gelöschte Eintrags-IDs (damit Sync sie nicht wiederbringt)
+  profileUpdatedAt: number;
+  updatedAt: number;
 }

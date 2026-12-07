@@ -3,6 +3,7 @@ import { Download, Pencil, Share, Upload } from 'lucide-react';
 import { calcTargets, EVERYDAY_LABEL, GOAL_LABEL, JOB_LABEL, SPORT_LABEL } from '../lib/calc';
 import { actions } from '../lib/store';
 import type { Profile } from '../lib/types';
+import { AccountCard, HealthCard } from './CloudCards';
 import { fmt, toast } from './ui';
 
 export default function ProfileView({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
@@ -41,6 +42,9 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn secondary" style={{ marginTop: 12 }} onClick={onEdit}><Pencil size={16} /> Analyse neu durchführen</button>
       </div>
 
+      <AccountCard />
+      <HealthCard />
+
       {!isStandalone && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
           <h3>📲 Als App installieren</h3>
@@ -50,7 +54,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <h3>Daten</h3>
-        <p className="small muted">Deine Daten liegen nur auf diesem iPhone. Mach ab und zu ein Backup.</p>
+        <p className="small muted">Ohne Konto liegen deine Daten nur auf diesem iPhone. Mach ab und zu ein Backup.</p>
         <button className="btn secondary" onClick={() => {
           const blob = new Blob([actions.exportJSON()], { type: 'application/json' });
           const a = document.createElement('a');
@@ -67,7 +71,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn ghost" onClick={() => { if (confirm('Wirklich alle Daten löschen?')) actions.reset(); }}>Alle Daten löschen</button>
       </div>
 
-      <p className="small muted center">Teller · Testversion 0.1<br />Produktdaten: Open Food Facts (ODbL)</p>
+      <p className="small muted center">Teller · Testversion 0.2<br />Produktdaten: Open Food Facts (ODbL)</p>
     </div>
   );
 }

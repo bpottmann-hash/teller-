@@ -1,36 +1,51 @@
 import { useSyncExternalStore } from 'react';
-import type { AppState, DayExtras, DiaryEntry, Profile } from './types';
+import type { AppState, DayExtras, DiaryEntry, Profile, Settings } from './types';
 
 /**
- * Lokaler Speicher (localStorage). Bewusst simpel gehalten, damit später
- * Supabase als Sync-Schicht dazukommen kann, ohne die Screens anzufassen.
+ * Lokaler Speicher (localStorage). Die App funktioniert komplett offline;
+ * ist man angemeldet, gleicht lib/sync.ts den Stand mit Supabase ab.
  */
 const KEY = 'teller:v1';
 
-const empty: AppState = { version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [] };
+export const emptyState = (): AppState => ({
+  version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [],
+  settings: { activityBonus: true }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
+});
+
+/** Ergänzt fehlende Felder (ältere Version oder Server-Daten). */
+export function normalize(raw: Partial<AppState> | null | undefined): AppState {
+  const e = emptyState();
+  if (!raw) return e;
+  return { ...e, ...raw, settings: { ...e.settings, ...(raw.settings ?? {}) }, deleted: raw.deleted ?? [], extras: raw.extras ?? {} };
+}
 
 function load(): AppState {
   try {
-    const raw = localStorage.getItem(KEY);
-    if (!raw) return empty;
-    return { ...empty, ...JSON.parse(raw) };
+    return normalize(JSON.parse(localStorage.getItem(KEY) ?? 'null'));
   } catch {
-    return empty;
+    return emptyState();
   }
 }
 
 let state: AppState = load();
 const listeners = new Set<() => void>();
+const changeListeners = new Set<() => void>();
 
-function set(next: AppState) {
-  state = next;
+/** source 'sync' = Daten kamen vom Server → nicht sofort wieder hochladen */
+export function setState(next: AppState, source: 'user' | 'sync' = 'user') {
+  state = source === 'user' ? { ...next, updatedAt: Date.now() } : next;
   try {
     localStorage.setItem(KEY, JSON.stringify(state));
   } catch {
     /* Speicher voll oder nicht verfügbar – App läuft trotzdem weiter */
   }
   listeners.forEach((l) => l());
+  if (source === 'user') changeListeners.forEach((l) => l());
 }
+const set = (next: AppState) => setState(next, 'user');
+
+export const getState = () => state;
+export const onUserChange = (l: () => void) => { changeListeners.add(l); return () => changeListeners.delete(l); };
 
 export function useAppState(): AppState {
   return useSyncExternalStore(
@@ -51,29 +66,34 @@ export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().to
 
 export const actions = {
   saveProfile(profile: Profile) {
-    const weights = state.weights.some((w) => w.date === todayISO())
-      ? state.weights.map((w) => (w.date === todayISO() ? { ...w, kg: profile.weightKg } : w))
-      : [...state.weights, { date: todayISO(), kg: profile.weightKg }];
-    set({ ...state, profile, weights });
+    const now = Date.now();
+    const weights = [...state.weights.filter((w) => w.date !== todayISO()), { date: todayISO(), kg: profile.weightKg, t: now }]
+      .sort((a, b) => a.date.localeCompare(b.date));
+    set({ ...state, profile, weights, profileUpdatedAt: now });
   },
   addEntry(e: Omit<DiaryEntry, 'id' | 'createdAt'>) {
     set({ ...state, entries: [...state.entries, { ...e, id: uid(), createdAt: Date.now() }] });
   },
   removeEntry(id: string) {
-    set({ ...state, entries: state.entries.filter((e) => e.id !== id) });
+    set({ ...state, entries: state.entries.filter((e) => e.id !== id), deleted: [...state.deleted, id].slice(-1000) });
   },
   logWeight(date: string, kg: number) {
-    const weights = [...state.weights.filter((w) => w.date !== date), { date, kg }].sort((a, b) => a.date.localeCompare(b.date));
-    const profile = state.profile && date >= (weights.at(-1)?.date ?? '') ? { ...state.profile, weightKg: kg } : state.profile;
-    set({ ...state, weights, profile });
+    const now = Date.now();
+    const weights = [...state.weights.filter((w) => w.date !== date), { date, kg, t: now }].sort((a, b) => a.date.localeCompare(b.date));
+    const isLatest = date >= (weights.at(-1)?.date ?? '');
+    const profile = state.profile && isLatest ? { ...state.profile, weightKg: kg } : state.profile;
+    set({ ...state, weights, profile, profileUpdatedAt: isLatest ? now : state.profileUpdatedAt });
   },
   setExtras(date: string, patch: Partial<DayExtras>) {
     const cur = state.extras[date] ?? { waterMl: 0 };
-    set({ ...state, extras: { ...state.extras, [date]: { ...cur, ...patch } } });
+    set({ ...state, extras: { ...state.extras, [date]: { ...cur, ...patch, t: Date.now() } } });
   },
   toggleFavorite(id: string) {
     const f = state.favorites.includes(id) ? state.favorites.filter((x) => x !== id) : [...state.favorites, id];
     set({ ...state, favorites: f });
+  },
+  setSettings(patch: Partial<Settings>) {
+    set({ ...state, settings: { ...state.settings, ...patch } });
   },
   exportJSON(): string {
     return JSON.stringify(state, null, 2);
@@ -81,9 +101,9 @@ export const actions = {
   importJSON(json: string) {
     const parsed = JSON.parse(json);
     if (parsed?.version !== 1) throw new Error('Unbekanntes Format');
-    set({ ...empty, ...parsed });
+    set(normalize(parsed));
   },
   reset() {
-    set(empty);
+    set(emptyState());
   },
 };

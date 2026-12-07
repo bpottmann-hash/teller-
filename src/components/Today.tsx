@@ -1,11 +1,11 @@
 import { useMemo, useState } from 'react';
 import { ChevronLeft, ChevronRight, Footprints, Plus, Trash2 } from 'lucide-react';
-import { calcTargets } from '../lib/calc';
+import { activityBonus, BASELINE_STEPS, calcTargets } from '../lib/calc';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { MealKey, Profile } from '../lib/types';
 import AddFood, { MEAL_LABEL } from './AddFood';
-import { Bar, fmt, RECIPE_BG, Ring } from './ui';
+import { Bar, fmt, NumInput, RECIPE_BG, Ring } from './ui';
 
 const MEALS: [MealKey, string, number][] = [
   ['fruehstueck', '☕', 0.25], ['mittag', '🍲', 0.35], ['abend', '🍽️', 0.3], ['snack', '🍎', 0.1],
@@ -24,15 +24,17 @@ function dateLabel(iso: string) {
 }
 
 export default function Today({ profile, onOpenRecipe }: { profile: Profile; onOpenRecipe: (r: Recipe) => void }) {
-  const { entries, extras } = useAppState();
+  const { entries, extras, settings } = useAppState();
   const [date, setDate] = useState(todayISO());
   const [addFor, setAddFor] = useState<MealKey | null>(null);
   const t = useMemo(() => calcTargets(profile), [profile]);
 
   const day = entries.filter((e) => e.date === date);
   const sum = day.reduce((a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, carbs: a.carbs + e.carbs, fat: a.fat + e.fat }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
-  const left = t.kcal - sum.kcal;
   const ex = extras[date] ?? { waterMl: 0 };
+  const bonus = settings.activityBonus ? activityBonus(profile, ex.steps) : 0;
+  const goal = t.kcal + bonus;
+  const left = goal - sum.kcal;
   const glasses = Math.ceil(t.waterMl / 250);
 
   const suggestions = useMemo(() => {
@@ -54,16 +56,16 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
         </div>
         <div className="hero-stats">
           <div className="hero-stat"><b>{fmt(sum.kcal)}</b><span>gegessen</span></div>
-          <Ring value={sum.kcal} max={t.kcal}>
+          <Ring value={sum.kcal} max={goal}>
             <div>
               <div style={{ fontSize: 34, fontWeight: 800, letterSpacing: -1 }}>{fmt(Math.abs(left))}</div>
               <div className="small" style={{ opacity: .9 }}>{left >= 0 ? 'kcal übrig' : 'kcal drüber'}</div>
             </div>
           </Ring>
-          <div className="hero-stat"><b>{fmt(t.kcal)}</b><span>Ziel</span></div>
+          <div className="hero-stat"><b>{fmt(goal)}</b><span>{bonus > 0 ? `Ziel (+${bonus} 🚶)` : 'Ziel'}</span></div>
         </div>
         <div className="macro-row">
-          {([['Kohlenhydrate', sum.carbs, t.carbs], ['Protein', sum.protein, t.protein], ['Fett', sum.fat, t.fat]] as const).map(([l, v, max]) => (
+          {([['Kohlenhydrate', sum.carbs, t.carbs + Math.round(bonus / 4)], ['Protein', sum.protein, t.protein], ['Fett', sum.fat, t.fat]] as const).map(([l, v, max]) => (
             <div key={l}>
               <div className="label">{l}</div>
               <Bar value={v} max={max} />
@@ -116,14 +118,28 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div className="row between">
           <h3 className="row" style={{ gap: 6 }}><Footprints size={18} /> Schritte</h3>
-          <span className="small muted">Ziel 8.000</span>
+          <span className="small muted">Alltag ≈ {fmt(BASELINE_STEPS[profile.everyday])}</span>
         </div>
-        <div className="row">
-          <input className="input" type="number" inputMode="numeric" placeholder="Schritte von heute" value={ex.steps ?? ''}
-            onChange={(e) => actions.setExtras(date, { steps: Number(e.target.value) || undefined })} />
-        </div>
-        <Bar value={ex.steps ?? 0} max={8000} color="var(--brand)" />
-        <p className="small muted">Bald automatisch aus Apple Health (über Kurzbefehle).</p>
+        {ex.fromHealth ? (
+          <div className="row between">
+            <b style={{ fontSize: 24 }}>{fmt(ex.steps ?? 0)}</b>
+            <span className="small muted" style={{ textAlign: 'right' }}>aus Apple Health{ex.activeKcal ? <><br />{fmt(ex.activeKcal)} aktive kcal</> : null}</span>
+          </div>
+        ) : (
+          <div className="row">
+            <NumInput decimal={false} placeholder="Schritte von heute" value={ex.steps}
+              onChange={(v) => actions.setExtras(date, { steps: v || undefined })} />
+          </div>
+        )}
+        <Bar value={ex.steps ?? 0} max={Math.max(8000, BASELINE_STEPS[profile.everyday])} color="var(--brand)" />
+        <p className="small muted">
+          {bonus > 0
+            ? `Stark! ${fmt(bonus)} kcal Bonus für Bewegung über deinem Alltagsniveau.`
+            : settings.activityBonus
+              ? `Ab ${fmt(BASELINE_STEPS[profile.everyday])} Schritten gibt es Bonus-kcal.`
+              : 'Bewegungsbonus ist im Profil ausgeschaltet.'}
+          {!ex.fromHealth && ' Automatisch aus Apple Health: siehe Profil.'}
+        </p>
       </div>
 
       {date === todayISO() && suggestions.length > 0 && (

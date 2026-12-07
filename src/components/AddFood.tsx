@@ -5,8 +5,8 @@ import { lookupBarcode, searchProducts, type FoodItem } from '../lib/off';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, useAppState } from '../lib/store';
 import type { MealKey } from '../lib/types';
-import Scanner from './Scanner';
-import { fmt, RECIPE_BG, Seg, Sheet, toast } from './ui';
+import Scanner, { warmUpScanner } from './Scanner';
+import { fmt, NumInput, RECIPE_BG, Seg, Sheet, toast } from './ui';
 
 export const MEAL_LABEL: Record<MealKey, string> = { fruehstueck: 'Frühstück', mittag: 'Mittagessen', abend: 'Abendessen', snack: 'Snacks' };
 
@@ -34,7 +34,7 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
   const [scanState, setScanState] = useState<'idle' | 'loading' | 'notfound'>('idle');
   const { entries } = useAppState();
 
-  useEffect(() => { if (open) { setMeal(meal); setPicked(null); setQ(''); setMode('suche'); setScanState('idle'); } }, [open, meal]);
+  useEffect(() => { if (open) { warmUpScanner(); setMeal(meal); setPicked(null); setQ(''); setMode('suche'); setScanState('idle'); } }, [open, meal]);
 
   // Zuletzt gegessen (eindeutig nach Name)
   const recent = useMemo(() => {
@@ -183,7 +183,7 @@ function Amount({ item, mealSeg, onBack, onAdd }: { item: FoodItem; meal: MealKe
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         {item.servingG && <Seg value={unit} options={[['portion', item.servingLabel ?? 'Portion'], ['g', 'Gramm']]} onChange={(u) => { setUnit(u); setVal(u === 'g' ? Math.round(item.servingG!) : 1); }} />}
         <div className="row">
-          <input className="input" type="number" inputMode="decimal" value={val || ''} onChange={(e) => setVal(Number(e.target.value.replace(',', '.')))} style={{ fontSize: 22, fontWeight: 700, textAlign: 'center' }} />
+          <NumInput value={val || undefined} onChange={(v) => setVal(v ?? 0)} style={{ fontSize: 22, fontWeight: 700, textAlign: 'center' }} />
           <span className="bold muted">{unit === 'g' ? 'g' : '×'}</span>
         </div>
         {unit === 'g' && (
@@ -210,7 +210,7 @@ function QuickAdd({ meal, mealSeg, date, onDone }: { meal: MealKey; mealSeg: Rea
   const field = (k: keyof typeof v, label: string) => (
     <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
       <span className="small bold muted">{label}</span>
-      <input className="input" type="number" inputMode="decimal" value={v[k] || ''} onChange={(e) => setV({ ...v, [k]: Number(e.target.value.replace(',', '.')) })} />
+      <NumInput value={v[k] || undefined} onChange={(n) => setV({ ...v, [k]: n ?? 0 })} />
     </label>
   );
   return (
