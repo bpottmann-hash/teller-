@@ -1,3 +1,5 @@
+import { RECIPES_EXTRA_1 } from './recipes-extra-1';
+import { RECIPES_EXTRA_2 } from './recipes-extra-2';
 /**
  * Startbestand an Rezepten. Mengen gelten für das ganze Rezept (alle Portionen).
  * Nährwerte werden aus den Zutaten berechnet (siehe lib/recipes.ts), damit
@@ -20,7 +22,7 @@ export interface RecipeDef {
   steps: string[];
 }
 
-export const RECIPES: RecipeDef[] = [
+const BASE_RECIPES: RecipeDef[] = [
   // ───────────── Frühstück ─────────────
   {
     id: 'overnight-oats', title: 'Overnight Oats mit Skyr & Beeren', emoji: '🫐', meal: 'fruehstueck', time: 5, servings: 1, tags: ['Meal Prep', 'Süß'],
@@ -287,3 +289,5 @@ export const RECIPES: RecipeDef[] = [
     steps: ['Gemüse in Sticks schneiden und mit Hummus servieren.'],
   },
 ];
+
+export const RECIPES: RecipeDef[] = [...BASE_RECIPES, ...RECIPES_EXTRA_1, ...RECIPES_EXTRA_2];

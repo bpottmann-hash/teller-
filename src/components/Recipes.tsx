@@ -128,7 +128,7 @@ export function RecipeDetail({ recipe: r, profile, onBack }: { recipe: Recipe; p
           return (
             <div key={id} className="ing-row">
               <span>{ing.name}{note ? <span className="muted small"> – {note}</span> : null}</span>
-              <b style={{ whiteSpace: 'nowrap', marginLeft: 10 }}>{scaleGrams(grams)}<span className="muted small" style={{ fontWeight: 400 }}>{pieces}</span></b>
+              <b style={{ whiteSpace: 'nowrap', marginLeft: 10 }}>{scaleGrams(grams, ing.unit)}<span className="muted small" style={{ fontWeight: 400 }}>{pieces}</span></b>
             </div>
           );
         })}

@@ -65,8 +65,8 @@ export function factorForKcal(r: Recipe, targetKcal: number): number {
   return targetKcal / r.perServing.kcal;
 }
 
-export function scaleGrams(g: number): string {
-  if (g >= 100) return `${Math.round(g / 5) * 5} g`;
-  if (g >= 10) return `${Math.round(g)} g`;
-  return `${Math.round(g * 2) / 2} g`.replace('.', ',');
+export function scaleGrams(g: number, unit: 'g' | 'ml' = 'g'): string {
+  if (g >= 100) return `${Math.round(g / 5) * 5} ${unit}`;
+  if (g >= 10) return `${Math.round(g)} ${unit}`;
+  return `${Math.round(g * 2) / 2} ${unit}`.replace('.', ',');
 }

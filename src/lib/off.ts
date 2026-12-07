@@ -10,10 +10,11 @@ export interface FoodItem {
   per100: { kcal: number; protein: number; carbs: number; fat: number };
   servingG?: number;
   servingLabel?: string;
+  unit: 'g' | 'ml';
   source: 'openfoodfacts' | 'zutat';
 }
 
-const FIELDS = 'code,product_name,product_name_de,brands,nutriments,serving_quantity,serving_size,image_front_small_url';
+const FIELDS = 'code,product_name,product_name_de,brands,nutriments,serving_quantity,serving_size,image_front_small_url,quantity';
 const BASE = 'https://world.openfoodfacts.org';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -37,6 +38,7 @@ function toItem(p: any): FoodItem | null {
     },
     servingG: sq > 0 ? sq : undefined,
     servingLabel: p.serving_size,
+    unit: /\d\s*(ml|cl|l)\b/i.test(`${p.quantity ?? ''} ${p.serving_size ?? ''}`) ? 'ml' : 'g',
     source: 'openfoodfacts',
   };
 }

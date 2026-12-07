@@ -8,7 +8,7 @@ Arbeitstitel – der Name lässt sich jederzeit ändern.
 - **Erst-Analyse**: Ziel, Geschlecht, Alter, Größe, Gewicht, Tätigkeit, Alltagsbewegung, Sport, Tempo
 - **Kalorien- und Makroziel**: Grundumsatz nach Mifflin-St Jeor × Aktivitätsfaktor (PAL), angepasst an das Ziel
 - **Tagebuch**: 4 Mahlzeiten, Suche in Grundnahrungsmitteln + Open Food Facts, Barcode-Scanner, Schnell-Eintrag, „Zuletzt gegessen"
-- **Rezepte**: 43 Rezepte (Frühstück, Klassiker light, High Protein, Meal Prep, vegetarisch/vegan, Snacks), skalierbar nach Portionen und Ziel-kcal
+- **Rezepte**: 151 Rezepte (Frühstück, Klassiker light, High Protein, Meal Prep, vegetarisch/vegan, Snacks), skalierbar nach Portionen und Ziel-kcal
 - **Fortschritt**: Gewichtsverlauf, Kalorien pro Woche, Serie, Erfolge
 - **Wasser & Schritte** (Schritte vorerst manuell)
 - Daten bleiben lokal auf dem Gerät, Backup per Export/Import
@@ -57,5 +57,6 @@ Hinweis: Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung – da
 ## Fahrplan
 
 - **v0.2** ✅ – schnellerer Scanner, Konto & Sync, Apple Health per Kurzbefehl, Bewegungsbonus
-- **v0.3** – Eigene Lebensmittel & Favoriten, Wochenplan, Einkaufsliste aus Rezepten
+- **v0.3** ✅ – 271 Grundnahrungsmittel inkl. Getränke (ml), 151 Rezepte, bessere Suche
+- **v0.4** – Eigene Lebensmittel & Favoriten, Wochenplan, Einkaufsliste aus Rezepten
 - **v0.4** – Rezeptfotos, Benachrichtigungen

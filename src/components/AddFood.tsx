@@ -10,17 +10,34 @@ import { fmt, NumInput, RECIPE_BG, Seg, Sheet, toast } from './ui';
 
 export const MEAL_LABEL: Record<MealKey, string> = { fruehstueck: 'Frühstück', mittag: 'Mittagessen', abend: 'Abendessen', snack: 'Snacks' };
 
-const localItems: FoodItem[] = INGREDIENTS.map((i) => ({
+const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+
+/** Zusätzliche Suchbegriffe, damit z. B. „Kaffee" auch Cappuccino & Co. findet. */
+const KEYWORDS: Record<string, string> = {
+  espresso: 'kaffee', cappuccino: 'kaffee', latte: 'kaffee latte', haferCappuccino: 'kaffee hafer', milchkaffee: 'kaffee',
+  cola: 'softdrink cola coke', colaZero: 'softdrink cola coke zero light', limo: 'softdrink fanta sprite', limoZero: 'softdrink',
+  energy: 'red bull monster', energyZero: 'red bull monster', osaft: 'saft o-saft', apfelsaft: 'saft', multisaft: 'saft',
+  bier: 'pils alkohol', weizen: 'bier alkohol', radler: 'bier', bier0: 'alkoholfrei', weisswein: 'wein alkohol', rotwein: 'wein alkohol',
+  sekt: 'prosecco alkohol', spritz: 'aperol alkohol cocktail', ginTonic: 'alkohol cocktail', schnaps: 'alkohol shot vodka',
+  nussnougat: 'nutella', broetchen: 'semmel schrippe', brezel: 'breze', toast: 'brot', mischbrot: 'brot', vkBrot: 'brot',
+  pommesImbiss: 'fritten', pommesOfen: 'fritten', doenerImbiss: 'kebab', duerum: 'döner kebab wrap', cheeseburger: 'mcdonalds burger king',
+  bigBurger: 'big mac whopper', reisGekocht: 'reis', nudelnGekocht: 'pasta spaghetti', nudeln: 'pasta spaghetti', vkNudeln: 'pasta',
+  haehnchen: 'chicken huhn', haehnchenschenkel: 'chicken huhn', whey: 'protein eiweiß', erbsenprotein: 'protein eiweiß',
+  gummibaerchen: 'haribo süßigkeiten', vollmilchschoko: 'milka süßigkeiten', zartbitter: 'schokolade', proteinriegel: 'protein bar',
+};
+
+const localItems: (FoodItem & { search: string })[] = INGREDIENTS.map((i) => ({
   key: `ing:${i.id}`,
   name: i.name,
   brand: i.group,
   per100: { kcal: i.kcal, protein: i.p, carbs: i.c, fat: i.f },
   servingG: i.piece?.g,
   servingLabel: i.piece?.label,
+  unit: i.unit,
   source: 'zutat',
+  search: norm(`${i.name} ${KEYWORDS[i.id] ?? ''}`),
 }));
 
-const norm = (s: string) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 
 type Mode = 'suche' | 'scan' | 'schnell';
 
@@ -43,9 +60,20 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
   }, [entries]);
 
   const local = useMemo(() => {
-    const n = norm(q.trim());
-    if (n.length < 2) return [];
-    return localItems.filter((i) => norm(i.name).includes(n)).slice(0, 8);
+    const words = norm(q.trim()).split(/\s+/).filter(Boolean);
+    if (!words.length || words.join('').length < 2) return [];
+    // Ranking: Name beginnt mit Suchwort > ein Wort beginnt damit > irgendwo enthalten
+    const scored = localItems
+      .map((i) => {
+        const name = norm(i.name);
+        if (!words.every((w) => i.search.includes(w))) return null;
+        const w0 = words[0];
+        const score = name.startsWith(w0) ? 0 : new RegExp(`(^|[^a-z])${w0}`).test(name) ? 1 : name.includes(w0) ? 2 : 3;
+        return { i, score };
+      })
+      .filter((x): x is { i: (typeof localItems)[number]; score: number } => x !== null)
+      .sort((a, b) => a.score - b.score || a.i.name.length - b.i.name.length);
+    return scored.slice(0, 15).map((x) => x.i);
   }, [q]);
 
   const recipes = useMemo(() => {
@@ -85,7 +113,7 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
           {mode === 'suche' && (
             <div className="row" style={{ position: 'relative' }}>
               <Search size={18} style={{ position: 'absolute', left: 14, color: 'var(--muted)' }} />
-              <input className="input" style={{ paddingLeft: 42 }} placeholder="Lebensmittel, Marke oder Rezept" value={q} onChange={(e) => setQ(e.target.value)} />
+              <input className="input" style={{ paddingLeft: 42 }} placeholder="Lebensmittel, Getränk, Marke oder Rezept" value={q} onChange={(e) => setQ(e.target.value)} />
             </div>
           )}
         </>
@@ -133,7 +161,7 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
             </>
           )}
           {q.trim().length < 2 && recent.length === 0 && (
-            <div className="card center sub">Tippe z. B. „Haferflocken", „Skyr" oder eine Marke – oder scanne den Barcode.</div>
+            <div className="card center sub">Tippe z. B. „Kaffee", „Brötchen", „Skyr" oder eine Marke – oder scanne den Barcode.</div>
           )}
           {recipes.length > 0 && <div className="small bold muted">Rezepte</div>}
           {recipes.map((r) => (
@@ -156,12 +184,12 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
 function FoodRow({ item, onClick }: { item: FoodItem; onClick: () => void }) {
   return (
     <button className="food-row" onClick={onClick}>
-      {item.image ? <img src={item.image} alt="" loading="lazy" /> : <div className="food-thumb">{item.source === 'zutat' ? '🥬' : '🛒'}</div>}
+      {item.image ? <img src={item.image} alt="" loading="lazy" /> : <div className="food-thumb">{item.source === 'zutat' ? (item.unit === 'ml' ? '🥤' : '🥬') : '🛒'}</div>}
       <div className="grow">
         <div className="bold ellipsis">{item.name}</div>
         <div className="small muted ellipsis">{item.brand ?? ''}</div>
       </div>
-      <div className="small" style={{ textAlign: 'right' }}><b>{item.per100.kcal}</b><div className="muted">kcal/100 g</div></div>
+      <div className="small" style={{ textAlign: 'right' }}><b>{item.per100.kcal}</b><div className="muted">kcal/100 {item.unit}</div></div>
     </button>
   );
 }
@@ -169,26 +197,27 @@ function FoodRow({ item, onClick }: { item: FoodItem; onClick: () => void }) {
 function Amount({ item, mealSeg, onBack, onAdd }: { item: FoodItem; meal: MealKey; mealSeg: React.ReactNode; onBack: () => void; onAdd: (g: number, label: string) => void }) {
   const [unit, setUnit] = useState<'g' | 'portion'>(item.servingG ? 'portion' : 'g');
   const [val, setVal] = useState(item.servingG ? 1 : 100);
+  const u = item.unit === 'ml' ? 'ml' : 'g';
   const grams = unit === 'g' ? val : val * (item.servingG ?? 100);
   const k = grams / 100;
-  const label = unit === 'g' ? `${fmt(val)} g` : `${String(val).replace('.', ',')} × ${item.servingLabel ?? 'Portion'} (${fmt(grams)} g)`;
+  const label = unit === 'g' ? `${fmt(val)} ${u}` : `${String(val).replace('.', ',')} × ${item.servingLabel ?? 'Portion'} (${fmt(grams)} ${u})`;
 
   return (
     <>
       <button className="row small bold" style={{ color: 'var(--brand)' }} onClick={onBack}><ChevronLeft size={16} /> Zurück</button>
       <div className="card row">
-        {item.image ? <img src={item.image} alt="" style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} /> : <div className="food-thumb" style={{ width: 64, height: 64 }}>🥬</div>}
+        {item.image ? <img src={item.image} alt="" style={{ width: 64, height: 64, borderRadius: 14, objectFit: 'cover' }} /> : <div className="food-thumb" style={{ width: 64, height: 64 }}>{item.unit === 'ml' ? '🥤' : item.source === 'zutat' ? '🥬' : '🛒'}</div>}
         <div className="grow"><h3>{item.name}</h3><div className="small muted">{item.brand}</div></div>
       </div>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        {item.servingG && <Seg value={unit} options={[['portion', item.servingLabel ?? 'Portion'], ['g', 'Gramm']]} onChange={(u) => { setUnit(u); setVal(u === 'g' ? Math.round(item.servingG!) : 1); }} />}
+        {item.servingG && <Seg value={unit} options={[['portion', item.servingLabel ?? 'Portion'], ['g', u === 'ml' ? 'Milliliter' : 'Gramm']]} onChange={(u) => { setUnit(u); setVal(u === 'g' ? Math.round(item.servingG!) : 1); }} />}
         <div className="row">
           <NumInput value={val || undefined} onChange={(v) => setVal(v ?? 0)} style={{ fontSize: 22, fontWeight: 700, textAlign: 'center' }} />
-          <span className="bold muted">{unit === 'g' ? 'g' : '×'}</span>
+          <span className="bold muted">{unit === 'g' ? u : '×'}</span>
         </div>
         {unit === 'g' && (
           <div className="chips" style={{ margin: 0, padding: 0 }}>
-            {[50, 100, 150, 200, 250].map((g) => <button key={g} className={`chip ${val === g ? 'on' : ''}`} onClick={() => setVal(g)}>{g} g</button>)}
+            {(u === 'ml' ? [100, 200, 250, 330, 500] : [50, 100, 150, 200, 250]).map((g) => <button key={g} className={`chip ${val === g ? 'on' : ''}`} onClick={() => setVal(g)}>{g} {u}</button>)}
           </div>
         )}
         <div className="nutri">

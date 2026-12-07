@@ -7,6 +7,8 @@
  * diet: 'fleisch' | 'fisch' | 'tierisch' (Milch, Ei, Honig) | 'vegan'
  * piece: typisches Stückgewicht in g (für Anzeige "1 Stück")
  */
+import { EXTRA_ROWS } from './foods-extra';
+
 export type Diet = 'fleisch' | 'fisch' | 'tierisch' | 'vegan';
 
 export interface Ingredient {
@@ -20,6 +22,7 @@ export interface Ingredient {
   diet: Diet;
   piece?: { g: number; label: string };
   group: string;
+  unit: 'g' | 'ml';
 }
 
 type Row = [id: string, name: string, kcal: number, p: number, c: number, f: number, fib: number, diet: Diet, group: string, piece?: [number, string]];
@@ -132,8 +135,8 @@ const rows: Row[] = [
   ['zartbitter', 'Zartbitterschokolade (70 %)', 570, 8, 33, 42, 11, 'vegan', 'Öle, Nüsse & Saucen'],
 ];
 
-export const INGREDIENTS: Ingredient[] = rows.map(([id, name, kcal, p, c, f, fib, diet, group, piece]) => ({
-  id, name, kcal, p, c, f, fib, diet, group,
+export const INGREDIENTS: Ingredient[] = [...rows, ...EXTRA_ROWS].map(([id, name, kcal, p, c, f, fib, diet, group, piece]) => ({
+  id, name, kcal, p, c, f, fib, diet, group, unit: group === 'Getränke' ? 'ml' : 'g',
   piece: piece ? { g: piece[0], label: piece[1] } : undefined,
 }));
 
