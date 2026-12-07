@@ -70,8 +70,8 @@ export function AccountCard() {
 
 const STEPS: [string, string][] = [
   ['Kurzbefehl anlegen', 'Öffne die App „Kurzbefehle" → „+" oben rechts → oben auf den Namen tippen und „Teller Health" nennen.'],
-  ['Schritte holen', 'Aktion „Health-Beispiele suchen" hinzufügen. Typ: „Schritte". Filter „Startdatum" → „ist heute". „Gruppieren nach": „Tag".'],
-  ['Schritte zusammenzählen', 'Aktion „Statistiken berechnen" → „Summe" von „Health-Beispiele".'],
+  ['Schritte holen', 'Aktion „Health-Messungen suchen" hinzufügen (NICHT „protokollieren" – das würde Werte in Health schreiben). Typ: „Schritte". Filter „Startdatum" → „ist heute". „Gruppieren nach": „Tag".'],
+  ['Schritte zusammenzählen', 'Aktion „Statistik berechnen" → „Summe" (nicht „Durchschnitt") von „Health-Messungen".'],
   ['Aktive Energie holen', 'Schritte 2 und 3 nochmal, diesmal mit Typ „Aktiv verbrannte Energie".'],
   ['An Teller senden', 'Aktion „Inhalte von URL abrufen". URL unten einfügen. Auf „Mehr anzeigen": Methode „POST", Header hinzufügen: Schlüssel „apikey", Wert = Schlüssel unten. Anfragetext „JSON" mit drei Feldern: „token" (Text) = dein Token, „steps" (Zahl) = erste Statistik, „active_kcal" (Zahl) = zweite Statistik.'],
   ['Testen', 'Kurzbefehl einmal mit ▶︎ starten und Zugriff auf Health erlauben. Antwort „OK …" = geklappt. Dann hier auf „Jetzt synchronisieren".'],
