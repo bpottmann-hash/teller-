@@ -45,6 +45,8 @@ export interface DiaryEntry extends Macros {
   amount: string; // z. B. "150 g" oder "1 Portion"
   source: 'zutat' | 'openfoodfacts' | 'rezept' | 'schnell' | 'eigen';
   createdAt: number;
+  /** Grundlage zum Nachbearbeiten der Menge (fehlt bei älteren Einträgen, Rezepten, Schnell-Einträgen) */
+  base?: { per100: Macros; unit: 'g' | 'ml'; grams: number };
 }
 
 export interface WeightEntry {

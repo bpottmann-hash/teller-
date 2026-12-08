@@ -149,6 +149,7 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
             amount: label, source: picked.source,
             kcal: Math.round(picked.per100.kcal * k), protein: +(picked.per100.protein * k).toFixed(1),
             carbs: +(picked.per100.carbs * k).toFixed(1), fat: +(picked.per100.fat * k).toFixed(1),
+            base: { per100: picked.per100, unit: picked.unit, grams },
           });
           toast(`${picked.name} hinzugefügt`);
           onClose();
@@ -184,7 +185,7 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
               <div className="list-label">Zuletzt gegessen</div>
               {recent.map((e) => (
                 <button key={e.id} className="food-row" onClick={() => {
-                  actions.addEntry({ date, meal: m, name: e.name, amount: e.amount, source: e.source, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat });
+                  actions.addEntry({ date, meal: m, name: e.name, amount: e.amount, source: e.source, kcal: e.kcal, protein: e.protein, carbs: e.carbs, fat: e.fat, base: e.base });
                   toast(`${e.name} hinzugefügt`); onClose();
                 }}>
                   <div className="food-thumb"><RotateCcw size={17} /></div>

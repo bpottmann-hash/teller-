@@ -104,21 +104,40 @@ export async function signOut() {
 
 const randomToken = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('');
 
-/** Persönlicher Schlüssel für den Kurzbefehl (wird beim ersten Mal angelegt). */
-export async function getHealthToken(renew = false): Promise<string> {
-  const userId = status.session!.user.id;
-  if (renew) {
-    const token = randomToken();
-    const { error } = await supabase!.from('health_tokens').upsert({ user_id: userId, token });
-    if (error) throw error;
-    return token;
-  }
-  const { data, error } = await supabase!.from('health_tokens').select('token').eq('user_id', userId).maybeSingle();
+async function sha256Hex(text: string) {
+  const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+  return Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+const tokenKey = () => `teller:healthToken:${status.session?.user.id ?? ''}`;
+
+/** Token, der auf diesem Gerät erzeugt wurde (der Server kennt nur noch den Hash). */
+export function cachedHealthToken(): string | null {
+  try { return localStorage.getItem(tokenKey()); } catch { return null; }
+}
+
+/** Gibt es für das Konto schon einen Token (z. B. im Kurzbefehl)? */
+export async function hasHealthToken(): Promise<boolean> {
+  const { data, error } = await supabase!.from('health_tokens').select('user_id').eq('user_id', status.session!.user.id).maybeSingle();
   if (error) throw error;
-  if (data?.token) return data.token;
-  const { data: created, error: insErr } = await supabase!.from('health_tokens').insert({ user_id: userId }).select('token').single();
-  if (insErr) throw insErr;
-  return created.token;
+  return Boolean(data);
+}
+
+/** Neuen Token erzeugen. Gespeichert wird nur der SHA-256-Hash; der Klartext bleibt auf diesem Gerät. */
+export async function createHealthToken(): Promise<string> {
+  const token = randomToken();
+  const { error } = await supabase!.from('health_tokens').upsert({ user_id: status.session!.user.id, token_hash: await sha256Hex(token) });
+  if (error) throw error;
+  try { localStorage.setItem(tokenKey(), token); } catch { /* egal */ }
+  return token;
+}
+
+/** Konto und alle Daten auf dem Server löschen, danach lokal abmelden. */
+export async function deleteAccount() {
+  const { error } = await supabase!.rpc('delete_my_account');
+  if (error) throw new Error(error.message);
+  try { localStorage.removeItem(tokenKey()); } catch { /* egal */ }
+  await supabase!.auth.signOut({ scope: 'local' });
 }
 
 function translate(msg: string) {

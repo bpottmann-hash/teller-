@@ -21,8 +21,8 @@ create policy "eigene Daten ändern"  on public.app_state for update using (auth
 
 -- 2) Persönlicher Schlüssel für den Apple-Health-Kurzbefehl
 create table if not exists public.health_tokens (
-  user_id uuid primary key references auth.users (id) on delete cascade,
-  token   text not null unique default encode(gen_random_bytes(16), 'hex')
+  user_id    uuid primary key references auth.users (id) on delete cascade,
+  token_hash text not null unique  -- SHA-256 des Tokens, der Token selbst wird nie gespeichert
 );
 alter table public.health_tokens enable row level security;
 
@@ -65,7 +65,8 @@ declare
   uid uuid;
   d date := coalesce(day, (now() at time zone 'Europe/Berlin')::date);
 begin
-  select t.user_id into uid from public.health_tokens t where t.token = log_health.token;
+  select t.user_id into uid from public.health_tokens t
+   where t.token_hash = encode(sha256(convert_to(log_health.token, 'UTF8')), 'hex');
   if uid is null then
     raise exception 'Ungültiger Schlüssel';
   end if;
@@ -89,3 +90,20 @@ grant usage on schema public to anon, authenticated;
 grant select, insert, update on public.app_state     to authenticated;
 grant select, insert, update on public.health_tokens to authenticated;
 grant select                 on public.health_days   to authenticated;
+
+-- 6) Konto mit allen Daten löschen (nur das eigene)
+create or replace function public.delete_my_account()
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Nicht angemeldet';
+  end if;
+  delete from auth.users where id = auth.uid();
+end;
+$$;
+revoke all on function public.delete_my_account() from public;
+grant execute on function public.delete_my_account() to authenticated;

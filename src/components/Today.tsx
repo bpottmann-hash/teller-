@@ -3,7 +3,8 @@ import { Droplet, Footprints, Plus, RotateCcw, X } from 'lucide-react';
 import { activityBonus, BASELINE_STEPS, calcTargets } from '../lib/calc';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, todayISO, useAppState } from '../lib/store';
-import type { MealKey, Profile } from '../lib/types';
+import type { DiaryEntry, MealKey, Profile } from '../lib/types';
+import EditEntry from './EditEntry';
 import AddFood, { MEAL_LABEL } from './AddFood';
 import { DayPlate, MACRO_COLOR, PlateArt } from './art';
 import { Bar, fmt, NumInput, toast } from './ui';
@@ -28,6 +29,7 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
   const [date, setDate] = useState(todayISO());
   const [addFor, setAddFor] = useState<MealKey | null>(null);
   const [editSteps, setEditSteps] = useState(false);
+  const [editing, setEditing] = useState<DiaryEntry | null>(null);
   const t = useMemo(() => calcTargets(profile), [profile]);
   const today = todayISO();
 
@@ -123,15 +125,17 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
               )}
               {items.map((e) => (
                 <div key={e.id} className="entry">
-                  <div className="grow">
-                    <div className="ellipsis">{e.name}</div>
-                    <div className="small muted">{e.amount}</div>
-                  </div>
-                  <span className="small" style={{ fontWeight: 600 }}>{e.kcal} kcal</span>
+                  <button className="entry-btn" onClick={() => setEditing(e)} aria-label={`${e.name} bearbeiten`}>
+                    <div className="grow">
+                      <div className="ellipsis">{e.name}</div>
+                      <div className="small muted">{e.amount}</div>
+                    </div>
+                    <span className="small" style={{ fontWeight: 600 }}>{e.kcal} kcal</span>
+                  </button>
                   <button className="del" onClick={() => {
-                    actions.removeEntry(e.id);
-                    toast(`${e.name} entfernt`);
-                  }} aria-label={`${e.name} entfernen`}><X size={17} /></button>
+                    const removed = actions.removeEntry(e.id);
+                    if (removed) toast(`${e.name} gelöscht`, { label: 'Rückgängig', run: () => actions.restoreEntry(removed) });
+                  }} aria-label={`${e.name} löschen`}><X size={17} /></button>
                 </div>
               ))}
             </section>
@@ -142,7 +146,7 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
       <div className="mini-cards">
         <div className="mini">
           <div className="t"><Droplet size={16} color="var(--water)" /> Wasser</div>
-          <div className="n">{(ex.waterMl / 1000).toFixed(2).replace('.', ',').replace(/0$/, '')} <span>/ {(t.waterMl / 1000).toFixed(1).replace('.', ',')} l</span></div>
+          <div className="n">{(ex.waterMl / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} <span>/ {(t.waterMl / 1000).toFixed(1).replace('.', ',')} l</span></div>
           <div className="water">
             {Array.from({ length: glasses }, (_, i) => (
               <button key={i} className={`glass ${i < ex.waterMl / 250 ? 'full' : ''}`} aria-label={`${(i + 1) * 250} ml`}
@@ -182,6 +186,7 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
         </>
       )}
 
+      <EditEntry entry={editing} onClose={() => setEditing(null)} />
       <AddFood open={addFor !== null} meal={addFor ?? 'snack'} date={date} onClose={() => setAddFor(null)} onOpenRecipe={onOpenRecipe} />
     </div>
   );

@@ -7,6 +7,7 @@ import Today from './components/Today';
 import { ToastHost } from './components/ui';
 import type { Recipe } from './lib/recipes';
 import { useAppState } from './lib/store';
+import { applyUpdate, useNeedRefresh } from './lib/update';
 
 // Diagramm-Bibliothek erst laden, wenn „Fortschritt“ geöffnet wird
 const Progress = lazy(() => import('./components/Progress'));
@@ -18,6 +19,7 @@ export default function App() {
   const [tab, setTab] = useState<Tab>('heute');
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [editing, setEditing] = useState(false);
+  const needRefresh = useNeedRefresh();
 
   useEffect(() => { window.scrollTo(0, 0); }, [tab, recipe]);
 
@@ -56,6 +58,12 @@ export default function App() {
         </div>
       </nav>
       <ToastHost />
+      {needRefresh && (
+        <div className="update-bar" role="status">
+          <span className="grow">Neue Version von Teller ist da.</span>
+          <button onClick={() => applyUpdate()}>Jetzt laden</button>
+        </div>
+      )}
     </div>
   );
 }

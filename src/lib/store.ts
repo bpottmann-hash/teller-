@@ -79,8 +79,18 @@ export const actions = {
   addEntry(e: Omit<DiaryEntry, 'id' | 'createdAt'>) {
     set({ ...state, entries: [...state.entries, { ...e, id: uid(), createdAt: Date.now() }] });
   },
-  removeEntry(id: string) {
+  removeEntry(id: string): DiaryEntry | undefined {
+    const entry = state.entries.find((e) => e.id === id);
     set({ ...state, entries: state.entries.filter((e) => e.id !== id), deleted: [...state.deleted, id].slice(-1000) });
+    return entry;
+  },
+  /** Gelöschten Eintrag zurückholen (Rückgängig) */
+  restoreEntry(entry: DiaryEntry) {
+    // neue ID, damit ein bereits synchronisiertes „gelöscht“ den Eintrag nicht wieder entfernt
+    set({ ...state, entries: [...state.entries, { ...entry, id: uid() }] });
+  },
+  updateEntry(id: string, patch: Partial<Omit<DiaryEntry, 'id' | 'createdAt'>>) {
+    set({ ...state, entries: state.entries.map((e) => (e.id === id ? { ...e, ...patch } : e)) });
   },
   logWeight(date: string, kg: number) {
     const now = Date.now();

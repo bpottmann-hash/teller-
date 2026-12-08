@@ -49,17 +49,24 @@ export function Sheet({ open, onClose, title, children, headerExtra }: { open: b
   );
 }
 
-let pushToast: ((m: string) => void) | null = null;
-export const toast = (m: string) => pushToast?.(m);
+type ToastAction = { label: string; run: () => void };
+let pushToast: ((m: string, a?: ToastAction) => void) | null = null;
+export const toast = (m: string, action?: ToastAction) => pushToast?.(m, action);
 
 export function ToastHost() {
-  const [msg, setMsg] = useState<string | null>(null);
+  const [msg, setMsg] = useState<{ m: string; a?: ToastAction } | null>(null);
   useEffect(() => {
     let t: ReturnType<typeof setTimeout>;
-    pushToast = (m) => { setMsg(m); clearTimeout(t); t = setTimeout(() => setMsg(null), 2200); };
+    pushToast = (m, a) => { setMsg({ m, a }); clearTimeout(t); t = setTimeout(() => setMsg(null), a ? 5000 : 2200); };
     return () => { pushToast = null; };
   }, []);
-  return msg ? <div className="toast">{msg}</div> : null;
+  if (!msg) return null;
+  return (
+    <div className="toast" role="status">
+      <span className="ellipsis">{msg.m}</span>
+      {msg.a && <button className="toast-action" onClick={() => { msg.a!.run(); setMsg(null); }}>{msg.a.label}</button>}
+    </div>
+  );
 }
 
 export function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {

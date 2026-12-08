@@ -191,5 +191,10 @@ h1, h2, h3, p { margin: 0; }
 .glass { width: 20px; height: 28px; border-radius: 4px 4px 8px 8px; border: 1.5px solid #C5D7E6; overflow: hidden; }
 .glass.full { background: linear-gradient(to top, var(--water) 78%, transparent 78%); border-color: var(--water); }
 
-.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + var(--safe-bottom)); background: var(--ink); color: #fff; padding: 12px 18px; border-radius: 14px; font-weight: 600; font-size: 14px; z-index: 60; animation: fade .2s; white-space: nowrap; max-width: 90vw; overflow: hidden; text-overflow: ellipsis; }
+.toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(90px + var(--safe-bottom)); background: var(--ink); color: #fff; padding: 12px 16px 12px 18px; border-radius: 14px; font-weight: 600; font-size: 14px; z-index: 60; animation: fade .2s; max-width: 92vw; display: flex; align-items: center; gap: 14px; white-space: nowrap; }
+.toast-action { color: #F2C14E; font-weight: 700; padding: 4px 2px; flex-shrink: 0; }
+.entry-btn { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; text-align: left; }
+.update-bar { position: fixed; top: calc(8px + var(--safe-top)); left: 12px; right: 12px; max-width: 516px; margin: 0 auto; z-index: 70; background: var(--ink); color: #fff; border-radius: 16px; padding: 12px 14px 12px 16px; display: flex; align-items: center; gap: 12px; font-size: 14.5px; box-shadow: 0 8px 24px rgba(20,28,24,.25); }
+.update-bar button { background: #fff; color: var(--ink); border-radius: 10px; padding: 8px 12px; font-weight: 650; font-size: 14px; }
+.danger { color: var(--danger) !important; }
 .spin { animation: spin 1s linear infinite; } @keyframes spin { to { transform: rotate(360deg); } }

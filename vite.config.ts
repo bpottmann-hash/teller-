@@ -2,17 +2,20 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 import { viteSingleFile } from 'vite-plugin-singlefile';
+import { fileURLToPath } from 'node:url';
 
 // `npm run build`         → installierbare PWA (für GitHub Pages)
 // `npm run build:preview` → eine einzelne HTML-Datei zur Vorschau
 export default defineConfig(({ mode }) => ({
   base: './',
+  resolve: mode === 'preview' ? { alias: { 'virtual:pwa-register': fileURLToPath(new URL('./src/stubs/pwa-register.ts', import.meta.url)) } } : undefined,
   plugins: [
     react(),
     mode === 'preview'
       ? viteSingleFile()
       : VitePWA({
-          registerType: 'autoUpdate',
+          registerType: 'prompt',
+          injectRegister: false,
           includeAssets: ['icon.svg', 'icon-180.png'],
           manifest: {
             name: 'Teller – Ernährung & Fortschritt',

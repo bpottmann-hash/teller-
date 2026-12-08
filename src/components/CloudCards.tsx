@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Check, Cloud, Copy, HeartPulse, LogOut, RefreshCw } from 'lucide-react';
 import { cloudEnabled, SUPABASE_ANON_KEY, SUPABASE_URL } from '../config';
 import { actions, useAppState } from '../lib/store';
-import { getHealthToken, signIn, signOut, signUp, syncNow, useSync } from '../lib/sync';
+import { cachedHealthToken, createHealthToken, deleteAccount, hasHealthToken, signIn, signOut, signUp, syncNow, useSync } from '../lib/sync';
 import { Seg, toast } from './ui';
 
 function CopyField({ label, value }: { label: string; value: string }) {
@@ -42,6 +42,7 @@ export function AccountCard() {
         </div>
         <button className="btn secondary" onClick={() => syncNow()}><RefreshCw size={16} /> Jetzt synchronisieren</button>
         <button className="btn ghost" onClick={() => signOut()}><LogOut size={16} /> Abmelden</button>
+        <DeleteAccount />
       </div>
     );
   }
@@ -82,11 +83,26 @@ export function HealthCard() {
   const sync = useSync();
   const { settings } = useAppState();
   const [token, setToken] = useState<string | null>(null);
+  const [state, setState] = useState<'laden' | 'sichtbar' | 'im-kurzbefehl'>('laden');
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (open && sync.session && !token) getHealthToken().then(setToken).catch((e) => toast(`Fehler: ${e.message ?? e}`));
-  }, [open, sync.session, token]);
+    if (!open || !sync.session) return;
+    const cached = cachedHealthToken();
+    if (cached) { setToken(cached); setState('sichtbar'); return; }
+    // Der Server speichert nur einen Hash – vorhandene Tokens sind nicht mehr lesbar
+    hasHealthToken()
+      .then(async (exists) => {
+        if (exists) setState('im-kurzbefehl');
+        else { setToken(await createHealthToken()); setState('sichtbar'); }
+      })
+      .catch((e) => toast(`Fehler: ${e.message ?? e}`));
+  }, [open, sync.session]);
+
+  const renew = () => {
+    if (state === 'sichtbar' && !confirm('Neuen Token erzeugen? Der bisherige Kurzbefehl funktioniert dann erst wieder mit dem neuen Token.')) return;
+    createHealthToken().then((t) => { setToken(t); setState('sichtbar'); toast('Neuer Token erstellt'); }).catch((e) => toast(`Fehler: ${e.message ?? e}`));
+  };
 
   return (
     <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -107,12 +123,38 @@ export function HealthCard() {
           ))}
           <CopyField label="URL" value={`${SUPABASE_URL}/rest/v1/rpc/log_health`} />
           <CopyField label={'Schlüssel (Header „apikey“)'} value={SUPABASE_ANON_KEY} />
-          <CopyField label="Dein Token (geheim halten)" value={token ?? 'wird geladen …'} />
-          <button className="btn ghost small" onClick={() => {
-            if (confirm('Neuen Token erzeugen? Der alte Kurzbefehl funktioniert dann nicht mehr.')) getHealthToken(true).then(setToken);
-          }}>Token erneuern</button>
+          {state === 'im-kurzbefehl' ? (
+            <div className="card" style={{ background: 'var(--surface-2)', display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <b className="small">Dein Token steckt bereits in deinem Kurzbefehl.</b>
+              <span className="small muted">Aus Sicherheitsgründen speichert Teller nur noch eine verschlüsselte Prüfsumme und kann ihn nicht mehr anzeigen. Für ein neues Gerät oder einen neuen Kurzbefehl erzeugst du einfach einen neuen.</span>
+              <button className="btn secondary" onClick={renew}>Neuen Token erzeugen</button>
+            </div>
+          ) : (
+            <>
+              <CopyField label="Dein Token (geheim halten)" value={token ?? 'wird geladen …'} />
+              <button className="btn ghost small" onClick={renew}>Token erneuern</button>
+            </>
+          )}
         </>
       )}
+    </div>
+  );
+}
+
+function DeleteAccount() {
+  const [step, setStep] = useState<0 | 1>(0);
+  const [busy, setBusy] = useState(false);
+  if (step === 0) return <button className="btn ghost danger small" onClick={() => setStep(1)}>Konto und Daten löschen</button>;
+  return (
+    <div className="card" style={{ background: '#FBEDEA', display: 'flex', flexDirection: 'column', gap: 10 }}>
+      <b>Konto wirklich löschen?</b>
+      <span className="small">Dein Konto, alle synchronisierten Einträge, Gewichte und Apple-Health-Werte werden auf dem Server endgültig gelöscht. Die Daten auf diesem iPhone bleiben erhalten, bis du sie im Profil selbst löschst.</span>
+      <button className="btn" style={{ background: 'var(--danger)' }} disabled={busy} onClick={async () => {
+        setBusy(true);
+        try { await deleteAccount(); toast('Konto gelöscht'); } catch (e) { toast(`Löschen fehlgeschlagen: ${e instanceof Error ? e.message : e}`); }
+        setBusy(false); setStep(0);
+      }}>{busy ? 'Wird gelöscht …' : 'Endgültig löschen'}</button>
+      <button className="btn ghost" onClick={() => setStep(0)}>Abbrechen</button>
     </div>
   );
 }
