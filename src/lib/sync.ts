@@ -39,7 +39,8 @@ export function syncNow(): Promise<void> {
       // 2) Apple-Health-Werte der letzten 60 Tage übernehmen
       const since = new Date();
       since.setDate(since.getDate() - 60);
-      const { data: health, error: hErr } = await supabase.from('health_days').select('day, steps, active_kcal').gte('day', todayISO(since));
+      // select('*'): funktioniert vor und nach dem Datenbank-Update (Spalte weight_kg kam in v0.7)
+      const { data: health, error: hErr } = await supabase.from('health_days').select('*').gte('day', todayISO(since));
       if (hErr) throw hErr;
       if (health?.length) {
         const extras = { ...merged.extras };
@@ -49,6 +50,23 @@ export function syncNow(): Promise<void> {
           extras[h.day] = { ...cur, steps: h.steps ?? cur.steps, activeKcal: h.active_kcal ?? cur.activeKcal, fromHealth: true, t: Date.now() };
         }
         merged = { ...merged, extras };
+
+        // Gewicht aus Apple Health – manuell eingetragene Werte am selben Tag haben Vorrang
+        const weights = [...merged.weights];
+        let changed = false;
+        for (const h of health as { day: string; weight_kg?: number | null }[]) {
+          if (h.weight_kg == null) continue;
+          const kg = Number(h.weight_kg);
+          const i = weights.findIndex((w) => w.date === h.day);
+          if (i === -1) { weights.push({ date: h.day, kg, t: Date.now(), fromHealth: true }); changed = true; }
+          else if (weights[i].fromHealth && weights[i].kg !== kg) { weights[i] = { ...weights[i], kg, t: Date.now() }; changed = true; }
+        }
+        if (changed) {
+          weights.sort((a, b) => a.date.localeCompare(b.date));
+          const latest = weights.at(-1)!;
+          const profile = merged.profile ? { ...merged.profile, weightKg: latest.kg } : merged.profile;
+          merged = { ...merged, weights, profile, profileUpdatedAt: Date.now() };
+        }
       }
 
       setState(merged, 'sync');

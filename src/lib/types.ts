@@ -53,6 +53,7 @@ export interface WeightEntry {
   date: string;
   kg: number;
   t?: number; // Änderungszeitpunkt (für Sync)
+  fromHealth?: boolean;
 }
 
 export interface DayExtras {
@@ -91,6 +92,7 @@ export interface FavoriteFood {
 
 export interface Settings {
   activityBonus: boolean; // Bonus-kcal für Schritte über dem Alltagsniveau
+  adaptive: boolean; // Kalorienbedarf aus echten Daten lernen
 }
 
 export interface AppState {

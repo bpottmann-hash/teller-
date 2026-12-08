@@ -1,7 +1,8 @@
+import { useTargets } from '../lib/adaptive';
 import { useMemo, useState } from 'react';
 import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { calcTargets } from '../lib/calc';
 import { actions, todayISO, useAppState } from '../lib/store';
+import { Sparkles } from 'lucide-react';
 import type { Profile } from '../lib/types';
 import { Award, CalendarCheck, Flame, Sprout, Target, TrendingDown, type LucideIcon } from 'lucide-react';
 import { fmt, toast } from './ui';
@@ -18,8 +19,8 @@ function lastDays(n: number) {
 }
 
 export default function Progress({ profile }: { profile: Profile }) {
-  const { entries, weights } = useAppState();
-  const t = useMemo(() => calcTargets(profile), [profile]);
+  const { entries, weights, settings } = useAppState();
+  const { targets: t, adaptive } = useTargets(profile);
   const [w, setW] = useState('');
 
   const byDay = useMemo(() => {
@@ -74,6 +75,33 @@ export default function Progress({ profile }: { profile: Profile }) {
         <div className="stat"><b style={{ color: delta === 0 ? undefined : (delta < 0) === (profile.goal !== 'aufbauen') ? 'var(--brand)' : 'var(--kcal)' }}>{delta > 0 ? '+' : ''}{delta.toFixed(1).replace('.', ',')} kg</b><span>seit Start</span></div>
       </div>
 
+      <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div className="row between">
+          <h3 className="row" style={{ gap: 8 }}><Sparkles size={17} /> Dein echter Verbrauch</h3>
+          <input type="checkbox" aria-label="Kalorienbedarf lernen" checked={settings.adaptive} onChange={(e) => actions.setSettings({ adaptive: e.target.checked })} style={{ width: 22, height: 22, accentColor: 'var(--brand)' }} />
+        </div>
+        {adaptive.ready ? (
+          <>
+            <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
+              <b style={{ fontSize: 30, letterSpacing: -1 }}>{fmt(adaptive.observedTdee ?? 0)}</b>
+              <span className="muted small">kcal/Tag gemessen, Formel: {fmt(adaptive.formulaTdee)}</span>
+            </div>
+            <p className="small" style={{ color: 'var(--ink-2)', lineHeight: 1.45 }}>
+              In den letzten Wochen hast du im Schnitt {fmt(adaptive.avgIntake ?? 0)} kcal gegessen und dabei {Math.abs(adaptive.kgPerWeek ?? 0).toLocaleString('de-DE')} kg pro Woche {(adaptive.kgPerWeek ?? 0) <= 0 ? 'abgenommen' : 'zugenommen'}.
+              {settings.adaptive ? ` Teller rechnet deshalb jetzt mit ${fmt(adaptive.tdee)} kcal Verbrauch (Sicherheit ${Math.round(adaptive.confidence * 100)} %).` : ' Eingeschaltet würde Teller dein Ziel daran anpassen.'}
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="small" style={{ color: 'var(--ink-2)', lineHeight: 1.45 }}>
+              Die Formel ist nur eine Schätzung. Sobald genug Daten da sind, berechnet Teller aus dem, was du isst, und deinem Gewichtsverlauf deinen echten Verbrauch und passt dein Ziel an.
+            </p>
+            <div className="small muted">{adaptive.reason}. Bisher: {adaptive.loggedDays} von 10 Tagen, {adaptive.weightPoints} Gewichtswerte.</div>
+            <div className="bar"><i style={{ width: `${Math.min(100, (adaptive.loggedDays / 10) * 100)}%`, background: 'var(--brand)' }} /></div>
+          </>
+        )}
+      </div>
+
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h3>Gewicht</h3>
         {weightData.length >= 2 ? (
@@ -85,7 +113,7 @@ export default function Progress({ profile }: { profile: Profile }) {
                 <YAxis domain={[yMin, yMax]} tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip formatter={(v) => [`${String(v).replace('.', ',')} kg`, 'Gewicht']} />
                 {profile.goalWeightKg && <ReferenceLine y={profile.goalWeightKg} stroke="#2D6A4F" strokeDasharray="4 4" label={{ value: 'Ziel', fontSize: 11, fill: '#2D6A4F', position: 'insideTopRight' }} />}
-                <Line type="monotone" dataKey="kg" stroke="#2D6A4F" strokeWidth={3} dot={{ r: 3, fill: '#2D6A4F' }} />
+                <Line type="monotone" animationDuration={500} dataKey="kg" stroke="#2D6A4F" strokeWidth={3} dot={{ r: 3, fill: '#2D6A4F' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>

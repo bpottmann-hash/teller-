@@ -74,7 +74,8 @@ const STEPS: [string, string][] = [
   ['Schritte holen', 'Aktion „Health-Messungen suchen" hinzufügen (NICHT „protokollieren" – das würde Werte in Health schreiben). Typ: „Schritte". Filter „Startdatum" → „ist heute". „Gruppieren nach": „Tag".'],
   ['Schritte zusammenzählen', 'Aktion „Statistik berechnen" → „Summe" (nicht „Durchschnitt") von „Health-Messungen".'],
   ['Aktive Energie holen', 'Schritte 2 und 3 nochmal, diesmal mit Typ „Aktiv verbrannte Energie".'],
-  ['An Teller senden', 'Aktion „Inhalte von URL abrufen". URL unten einfügen. Auf „Mehr anzeigen": Methode „POST", Header hinzufügen: Schlüssel „apikey", Wert = Schlüssel unten. Anfragetext „JSON" mit drei Feldern: „token" (Text) = dein Token, „steps" (Zahl) = erste Statistik, „active_kcal" (Zahl) = zweite Statistik.'],
+  ['Gewicht holen (optional)', 'Noch einmal „Health-Messungen suchen“, Typ „Gewicht“, Startdatum „ist heute“, „Sortieren nach“ Startdatum, „Neueste zuerst“, „Beschränken“ an mit 1. Einheit „kg“. Ideal mit einer Waage, die an Apple Health schreibt.'],
+  ['An Teller senden', 'Aktion „Inhalte von URL abrufen". URL unten einfügen. Auf „Mehr anzeigen": Methode „POST", Header hinzufügen: Schlüssel „apikey", Wert = Schlüssel unten. Anfragetext „JSON" mit drei Feldern: „token" (Text) = dein Token, „steps" (Zahl) = erste Statistik, „active_kcal" (Zahl) = zweite Statistik. Optional ein viertes Feld „weight" (Zahl) = Ergebnis der Gewichts-Suche.'],
   ['Testen', 'Kurzbefehl einmal mit ▶︎ starten und Zugriff auf Health erlauben. Antwort „OK …" = geklappt. Dann hier auf „Jetzt synchronisieren".'],
   ['Automatisch laufen lassen', 'Kurzbefehle → „Automation" → „+" → „Tageszeit" (z. B. 13:00, 18:00, 21:30 als eigene Automationen) → „Sofort ausführen" → „Teller Health". Hinweis: Bei gesperrtem iPhone gibt Apple Health keine Daten frei – der nächste Lauf holt sie nach.'],
 ];

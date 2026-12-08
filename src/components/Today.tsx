@@ -1,6 +1,7 @@
+import { useTargets } from '../lib/adaptive';
 import { useMemo, useState } from 'react';
 import { Droplet, Footprints, Plus, RotateCcw, X } from 'lucide-react';
-import { activityBonus, BASELINE_STEPS, calcTargets } from '../lib/calc';
+import { activityBonus, BASELINE_STEPS } from '../lib/calc';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { DiaryEntry, MealKey, Profile } from '../lib/types';
@@ -30,7 +31,7 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
   const [addFor, setAddFor] = useState<MealKey | null>(null);
   const [editSteps, setEditSteps] = useState(false);
   const [editing, setEditing] = useState<DiaryEntry | null>(null);
-  const t = useMemo(() => calcTargets(profile), [profile]);
+  const { targets: t } = useTargets(profile);
   const today = todayISO();
 
   const day = entries.filter((e) => e.date === date);

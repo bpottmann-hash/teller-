@@ -1,7 +1,7 @@
+import { useTargets } from '../lib/adaptive';
 import { useMemo, useState } from 'react';
 import { ChevronLeft, Clock, Heart, Minus, Plus, Search, Users } from 'lucide-react';
 import { ING } from '../data/ingredients';
-import { calcTargets } from '../lib/calc';
 import { ALL_RECIPES, FILTER_TAGS, scaleGrams, type Recipe, type Tag } from '../lib/recipes';
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { MealKey, Profile } from '../lib/types';
@@ -64,7 +64,7 @@ const MEAL_SHARE: Record<Recipe['meal'], number> = { fruehstueck: 0.25, hauptger
 
 export function RecipeDetail({ recipe: r, profile, onBack }: { recipe: Recipe; profile: Profile; onBack: () => void }) {
   const { favorites } = useAppState();
-  const targets = useMemo(() => calcTargets(profile), [profile]);
+  const { targets } = useTargets(profile);
   const [people, setPeople] = useState(r.servings);
   const [fit, setFit] = useState(false);
   const [kcalTarget, setKcalTarget] = useState(Math.round((targets.kcal * MEAL_SHARE[r.meal]) / 10) * 10);

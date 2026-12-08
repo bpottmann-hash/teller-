@@ -52,17 +52,28 @@ export function bmi(p: Pick<Profile, 'heightCm' | 'weightKg'>): number {
 
 const round = (v: number, step = 1) => Math.round(v / step) * step;
 
-export function calcTargets(p: Profile): Targets {
+/** Bezugsgewicht für Protein: beim Abnehmen das Zielgewicht (realistischer), sonst Körpergewicht. */
+export function proteinBaseWeight(p: Pick<Profile, 'heightCm' | 'weightKg' | 'goal' | 'goalWeightKg'>): number {
+  const ref = referenceWeight(p);
+  if (p.goal === 'abnehmen' && p.goalWeightKg && p.goalWeightKg < ref) return Math.max(p.goalWeightKg, ref * 0.85);
+  return ref;
+}
+
+/**
+ * Ziele berechnen. Mit `tdeeOverride` (gelernter Verbrauch aus echten Daten, siehe adaptive.ts)
+ * ersetzt der gelernte Wert die Formel.
+ */
+export function calcTargets(p: Profile, tdeeOverride?: number): Targets {
   const b = bmr(p);
   const f = pal(p);
-  const tdee = b * f;
+  const tdee = tdeeOverride ?? b * f;
   let kcal = tdee * GOAL_FACTOR[p.goal][p.pace];
   // Sicherheitsuntergrenze
   const floor = p.sex === 'm' ? 1500 : 1200;
   kcal = Math.max(kcal, floor);
   kcal = round(kcal, 10);
 
-  let protein = PROTEIN_PER_KG[p.goal] * referenceWeight(p);
+  let protein = PROTEIN_PER_KG[p.goal] * proteinBaseWeight(p);
   // Protein nie mehr als 35 % der Kalorien
   protein = Math.min(protein, (kcal * 0.35) / 4);
   const fat = (kcal * FAT_SHARE[p.goal]) / 9;
@@ -81,12 +92,15 @@ export function calcTargets(p: Profile): Targets {
   };
 }
 
-/** Wochen bis zum Zielgewicht (grob, 7.000 kcal pro kg). */
+/** Energie in 1 kg Körpergewicht (Fett + Wasser, gängiger Näherungswert). */
+export const KCAL_PER_KG = 7700;
+
+/** Wochen bis zum Zielgewicht. */
 export function weeksToGoal(p: Profile, t: Targets): number | null {
   if (!p.goalWeightKg) return null;
   const diffKg = p.weightKg - p.goalWeightKg;
   const dailyDelta = t.tdee - t.kcal; // positiv = Defizit
-  if (diffKg > 0 && dailyDelta > 50) return Math.ceil((diffKg * 7000) / (dailyDelta * 7));
+  if (diffKg > 0 && dailyDelta > 50) return Math.ceil((diffKg * KCAL_PER_KG) / (dailyDelta * 7));
   if (diffKg < 0 && dailyDelta < -50) {
     // Muskelaufbau: realistisch eher 0,25–0,5 kg/Monat → konservativ rechnen
     return Math.ceil(Math.abs(diffKg) / 0.1);

@@ -1,6 +1,7 @@
-import { useMemo, useRef, useState } from 'react';
+import { useTargets } from '../lib/adaptive';
+import { useRef, useState } from 'react';
 import { Download, Pencil, Share, Upload } from 'lucide-react';
-import { calcTargets, EVERYDAY_LABEL, GOAL_LABEL, JOB_LABEL, SPORT_LABEL } from '../lib/calc';
+import { EVERYDAY_LABEL, GOAL_LABEL, JOB_LABEL, SPORT_LABEL } from '../lib/calc';
 import { actions, useAppState } from '../lib/store';
 import type { CustomFood } from '../lib/types';
 import CustomFoodForm from './CustomFoodForm';
@@ -9,9 +10,9 @@ import { AccountCard, HealthCard } from './CloudCards';
 import { fmt, Sheet, toast } from './ui';
 
 export default function ProfileView({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
-  const t = useMemo(() => calcTargets(profile), [profile]);
+  const { targets: t, adaptive } = useTargets(profile);
   const file = useRef<HTMLInputElement>(null);
-  const { customFoods, foodFavorites } = useAppState();
+  const { customFoods, foodFavorites, settings } = useAppState();
   const [editing, setEditing] = useState<CustomFood | null | 'neu'>(null);
   const isStandalone = typeof window !== 'undefined' && (window.matchMedia?.('(display-mode: standalone)').matches || (navigator as unknown as { standalone?: boolean }).standalone);
 
@@ -38,7 +39,12 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
           <div><b style={{ color: 'var(--fat)' }}>{t.fat} g</b><span>Fett</span></div>
           <div><b>{t.fiber} g</b><span>Ballastst.</span></div>
         </div>
-        <p className="small muted">Grundumsatz {fmt(t.bmr)} kcal · PAL {t.pal.toFixed(2).replace('.', ',')} · Gesamtumsatz {fmt(t.tdee)} kcal</p>
+        <p className="small muted">
+          {adaptive.ready && settings.adaptive
+            ? `Gesamtumsatz ${fmt(t.tdee)} kcal, gelernt aus deinen Daten (Formel: ${fmt(adaptive.formulaTdee)} kcal).`
+            : `Grundumsatz ${fmt(t.bmr)} kcal, Aktivitätsfaktor ${t.pal.toFixed(2).replace('.', ',')}, Gesamtumsatz ${fmt(t.tdee)} kcal.`}
+          {profile.goal === 'abnehmen' && profile.goalWeightKg ? ` Protein bezogen auf dein Zielgewicht.` : ''}
+        </p>
       </div>
 
       <div className="card">
@@ -92,7 +98,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn ghost" onClick={() => { if (confirm('Wirklich alle Daten löschen?')) actions.reset(); }}>Alle Daten löschen</button>
       </div>
 
-      <p className="small muted center">Teller · Testversion 0.6<br />Produktdaten: Open Food Facts (ODbL)</p>
+      <p className="small muted center">Teller · Testversion 0.7<br />Produktdaten: Open Food Facts (ODbL)</p>
     </div>
   );
 }

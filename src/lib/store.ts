@@ -9,7 +9,7 @@ const KEY = 'teller:v1';
 
 export const emptyState = (): AppState => ({
   version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [], customFoods: [], foodFavorites: [],
-  settings: { activityBonus: true }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
+  settings: { activityBonus: true, adaptive: true }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
 });
 
 /** Ergänzt fehlende Felder (ältere Version oder Server-Daten). */

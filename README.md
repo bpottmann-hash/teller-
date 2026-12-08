@@ -61,5 +61,6 @@ Hinweis: Kostenlose Supabase-Projekte pausieren nach 7 Tagen ohne Nutzung – da
 - **v0.4** ✅ – Eigene Lebensmittel (mit Barcode), Favoriten, Mahlzeit „wie gestern“
 - **v0.5** ✅ – neues Design „Porzellan & Küchentisch“
 - **v0.6** ✅ – Einträge bearbeiten, Rückgängig, Token nur gehasht, Konto löschen, Update-Hinweis (Migration: `supabase/migration-v0.6.sql`)
-- **v0.7** – lernender Kalorienbedarf, Protein nach Zielgewicht, Gewicht aus Apple Health
+- **v0.7** ✅ – lernender Kalorienbedarf, Protein nach Zielgewicht, Gewicht aus Apple Health (Migration: `supabase/migration-v0.7.sql`)
+- **v0.8** – Wochenplan, Einkaufsliste, Allergene-Filter, Dunkelmodus
 - **v0.4** – Rezeptfotos, Benachrichtigungen
