@@ -74,11 +74,6 @@ export function Seg<T extends string>({ value, options, onChange }: { value: T; 
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
 
-export const RECIPE_BG: Record<string, string> = {
-  fruehstueck: 'linear-gradient(135deg,#fff1d6,#ffe0b8)',
-  hauptgericht: 'linear-gradient(135deg,#dff4e8,#c4ead6)',
-  snack: 'linear-gradient(135deg,#fde4ec,#f9cfdd)',
-};
 
 const toText = (n: number | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','));
 const parseNum = (s: string) => {

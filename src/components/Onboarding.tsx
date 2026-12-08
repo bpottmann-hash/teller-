@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronLeft } from 'lucide-react';
+import { Armchair, Bike, Briefcase, Car, ChevronLeft, Dumbbell, Footprints, GraduationCap, Flame, HardHat, Leaf, PersonStanding, Rabbit, Scale, ShoppingBag, Snail, Timer, Zap, type LucideIcon } from 'lucide-react';
 import { bmi, calcTargets, EVERYDAY_LABEL, GOAL_LABEL, JOB_LABEL, PACE_LABEL, SPORT_LABEL, weeksToGoal } from '../lib/calc';
 import { actions, todayISO } from '../lib/store';
 import type { Everyday, Goal, Job, Pace, Profile, Sport } from '../lib/types';
@@ -11,25 +11,25 @@ const DEFAULT: Draft = {
   name: '', sex: 'm', age: 25, heightCm: 180, weightKg: 80, job: 'student', everyday: 'mittel', sport: '1-3', goal: 'abnehmen', pace: 'normal',
 };
 
-const GOAL_EMO: Record<Goal, [string, string]> = {
-  abnehmen: ['🔥', 'Körperfett reduzieren, Muskeln erhalten'],
-  aufbauen: ['💪', 'Kraft & Muskelmasse aufbauen'],
-  halten: ['⚖️', 'Aktuelles Gewicht stabil halten'],
-  gesund: ['🥗', 'Ausgewogener essen, ohne Diät'],
+const GOAL_EMO: Record<Goal, [LucideIcon, string]> = {
+  abnehmen: [Flame, 'Körperfett reduzieren, Muskeln erhalten'],
+  aufbauen: [Dumbbell, 'Kraft und Muskelmasse aufbauen'],
+  halten: [Scale, 'Aktuelles Gewicht stabil halten'],
+  gesund: [Leaf, 'Ausgewogener essen, ohne Diät'],
 };
-const JOB_EMO: Record<Job, string> = { sitzend: '💻', student: '🎓', gemischt: '🛒', koerperlich: '🏗️' };
-const EVERYDAY_EMO: Record<Everyday, string> = { wenig: '🚗', mittel: '🚶', viel: '🚲' };
-const SPORT_EMO: Record<Sport, string> = { '0': '🛋️', '1-3': '🏃', '4-5': '🏋️', '6+': '⚡' };
-const PACE_INFO: Record<Pace, [string, string]> = {
-  sanft: ['🐢', 'Kleiner Unterschied, leicht durchzuhalten'],
-  normal: ['🚶', 'Empfohlen – spürbar, aber alltagstauglich'],
-  zuegig: ['🚀', 'Schnellere Ergebnisse, mehr Disziplin nötig'],
+const JOB_EMO: Record<Job, LucideIcon> = { sitzend: Briefcase, student: GraduationCap, gemischt: ShoppingBag, koerperlich: HardHat };
+const EVERYDAY_EMO: Record<Everyday, LucideIcon> = { wenig: Car, mittel: Footprints, viel: Bike };
+const SPORT_EMO: Record<Sport, LucideIcon> = { '0': Armchair, '1-3': PersonStanding, '4-5': Timer, '6+': Zap };
+const PACE_INFO: Record<Pace, [LucideIcon, string]> = {
+  sanft: [Snail, 'Kleiner Unterschied, leicht durchzuhalten'],
+  normal: [Footprints, 'Empfohlen: spürbar und alltagstauglich'],
+  zuegig: [Rabbit, 'Schnellere Ergebnisse, braucht mehr Disziplin'],
 };
 
-function Option({ on, emo, title, text, onClick }: { on: boolean; emo: string; title: string; text?: string; onClick: () => void }) {
+function Option({ on, emo: Icon, title, text, onClick }: { on: boolean; emo: LucideIcon; title: string; text?: string; onClick: () => void }) {
   return (
     <button className={`option ${on ? 'on' : ''}`} onClick={onClick}>
-      <div className="emo">{emo}</div>
+      <div className="emo"><Icon size={21} strokeWidth={1.8} /></div>
       <div><b>{title}</b>{text && <span>{text}</span>}</div>
     </button>
   );
@@ -83,7 +83,15 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
 
       {key === 'start' && (
         <>
-          <div style={{ fontSize: 64, marginTop: 30 }}>🥗</div>
+          <div style={{ width: 150, height: 150, marginTop: 20 }}>
+            <svg viewBox="0 0 100 100" width="150" height="150" aria-hidden>
+              <circle cx="51.5" cy="53" r="46" fill="rgba(27,36,32,.08)" /><circle cx="50" cy="50" r="46" fill="#fff" />
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#ECEEE8" strokeWidth="6" />
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#A23B6A" strokeWidth="6" strokeDasharray="70 300" transform="rotate(-90 50 50)" />
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#E0A526" strokeWidth="6" strokeDasharray="60 300" strokeDashoffset="-70" transform="rotate(-90 50 50)" />
+              <circle cx="50" cy="50" r="40" fill="none" stroke="#7E8F2E" strokeWidth="6" strokeDasharray="40 300" strokeDashoffset="-130" transform="rotate(-90 50 50)" />
+            </svg>
+          </div>
           <h1 className="page-title">Willkommen bei Teller</h1>
           <p className="sub" style={{ fontSize: 16 }}>In 2 Minuten berechnen wir deinen persönlichen Kalorien- und Nährstoffbedarf – passend zu deinem Körper, Alltag und Ziel.</p>
           <label style={{ display: 'flex', flexDirection: 'column', gap: 6, marginTop: 10 }}>
@@ -175,10 +183,9 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
       {key === 'result' && (
         <>
           <h1 className="page-title">Dein Plan, {d.name.split(' ')[0]}</h1>
-          <div className="card center" style={{ background: 'linear-gradient(160deg,var(--brand),var(--brand-2))', color: '#fff' }}>
-            <div className="small" style={{ opacity: .9 }}>Tägliches Ziel · {GOAL_LABEL[d.goal]}</div>
-            <div style={{ fontSize: 52, fontWeight: 800, letterSpacing: -1 }}>{fmt(targets.kcal)}</div>
-            <div className="small" style={{ opacity: .9 }}>kcal pro Tag</div>
+          <div className="card" style={{ background: 'var(--ink)', color: '#fff' }}>
+            <div className="small" style={{ color: '#B9C3BD' }}>Dein Tagesziel für „{GOAL_LABEL[d.goal]}“</div>
+            <div style={{ fontSize: 58, fontWeight: 700, letterSpacing: -2.4, lineHeight: 1.05, marginTop: 6 }}>{fmt(targets.kcal)} <span style={{ fontSize: 18, letterSpacing: 0, fontWeight: 500, color: '#B9C3BD' }}>kcal</span></div>
           </div>
           <div className="nutri card">
             <div><b style={{ color: 'var(--protein)' }}>{targets.protein} g</b><span>Protein</span></div>

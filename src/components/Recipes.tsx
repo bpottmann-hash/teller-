@@ -6,7 +6,8 @@ import { ALL_RECIPES, FILTER_TAGS, scaleGrams, type Recipe, type Tag } from '../
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { MealKey, Profile } from '../lib/types';
 import { MEAL_LABEL } from './AddFood';
-import { fmt, NumInput, RECIPE_BG, Seg, toast } from './ui';
+import { PlateArt } from './art';
+import { fmt, NumInput, Seg, toast } from './ui';
 
 type MealFilter = 'alle' | Recipe['meal'] | 'favoriten';
 
@@ -26,7 +27,10 @@ export function RecipeList({ onOpen }: { onOpen: (r: Recipe) => void }) {
 
   return (
     <div className="page">
-      <h1 className="page-title">Rezepte</h1>
+      <div>
+        <h1 className="page-title">Rezepte</h1>
+        <p className="sub" style={{ marginTop: 6 }}>Jedes Gericht lässt sich auf deine Kalorien oder die Personenzahl umrechnen.</p>
+      </div>
       <div className="row" style={{ position: 'relative' }}>
         <Search size={18} style={{ position: 'absolute', left: 14, color: 'var(--muted)' }} />
         <input className="input" style={{ paddingLeft: 42 }} placeholder="Rezept oder Zutat suchen" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -41,15 +45,13 @@ export function RecipeList({ onOpen }: { onOpen: (r: Recipe) => void }) {
       <div className="recipe-grid">
         {list.map((r) => (
           <button key={r.id} className="recipe-card" onClick={() => onOpen(r)}>
-            <div className="recipe-img" style={{ background: RECIPE_BG[r.meal] }}>
-              {r.emoji}
-              {favorites.includes(r.id) && <span className="fav"><Heart size={15} fill="var(--fat)" color="var(--fat)" /></span>}
+            <div className="recipe-img">
+              <PlateArt recipe={r} />
+              {favorites.includes(r.id) && <span className="fav"><Heart size={15} fill="var(--protein)" color="var(--protein)" /></span>}
+              {r.allTags.includes('High Protein') && <span className="pill">{r.perServing.protein} g Protein</span>}
             </div>
-            <div className="body">
-              <div className="t">{r.title}</div>
-              <div className="small muted">{r.perServing.kcal} kcal · {r.time} Min.</div>
-              {r.allTags.includes('High Protein') && <span className="pill" style={{ alignSelf: 'flex-start' }}>{r.perServing.protein} g Protein</span>}
-            </div>
+            <div className="t">{r.title}</div>
+            <div className="m">{r.perServing.kcal} kcal in {r.time} Min.</div>
           </button>
         ))}
       </div>
@@ -75,21 +77,21 @@ export function RecipeDetail({ recipe: r, profile, onBack }: { recipe: Recipe; p
 
   return (
     <div className="page">
-      <div className="recipe-hero" style={{ background: RECIPE_BG[r.meal] }}>
-        <button className="icon-btn back" onClick={onBack} aria-label="Zurück" style={{ background: 'rgba(255,255,255,.9)' }}><ChevronLeft size={20} /></button>
-        <button className="fav" onClick={() => actions.toggleFavorite(r.id)} aria-label="Favorit"><Heart size={18} fill={fav ? 'var(--fat)' : 'none'} color={fav ? 'var(--fat)' : 'var(--ink)'} /></button>
-        {r.emoji}
+      <div className="recipe-hero">
+        <PlateArt recipe={r} />
+        <button className="icon-btn back" onClick={onBack} aria-label="Zurück"><ChevronLeft size={20} /></button>
+        <button className="fav" onClick={() => actions.toggleFavorite(r.id)} aria-label="Favorit"><Heart size={18} fill={fav ? 'var(--protein)' : 'none'} color={fav ? 'var(--protein)' : 'var(--ink)'} /></button>
       </div>
       <div>
-        <h1 style={{ fontSize: 24, fontWeight: 800, letterSpacing: -.3 }}>{r.title}</h1>
-        <div className="row small muted" style={{ marginTop: 6, gap: 14 }}>
-          <span className="row" style={{ gap: 4 }}><Clock size={14} /> {r.time} Min.</span>
-          <span>{r.allTags.slice(0, 3).join(' · ')}</span>
+        <h1 style={{ fontSize: 28, fontWeight: 700, letterSpacing: -0.6, lineHeight: 1.1 }}>{r.title}</h1>
+        <div className="row small muted" style={{ marginTop: 8, gap: 6, flexWrap: 'wrap' }}>
+          <span className="row" style={{ gap: 4, marginRight: 4 }}><Clock size={14} /> {r.time} Min.</span>
+          {r.allTags.slice(0, 3).map((t) => <span key={t} className="chip" style={{ padding: '3px 10px', fontSize: 12.5 }}>{t}</span>)}
         </div>
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <div className="small bold muted">Pro Portion{fit ? ' (angepasst)' : ''}</div>
+        <div className="small muted">Pro Portion{fit ? ', angepasst' : ''}</div>
         <div className="nutri">
           <div><b>{fmt(per.kcal)}</b><span>kcal</span></div>
           <div><b style={{ color: 'var(--protein)' }}>{fmt(per.protein)} g</b><span>Protein</span></div>

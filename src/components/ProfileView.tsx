@@ -28,7 +28,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
 
   return (
     <div className="page">
-      <h1 className="page-title">Hallo {profile.name.split(' ')[0]} 👋</h1>
+      <h1 className="page-title">Hallo {profile.name.split(' ')[0]}</h1>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         <div className="row between"><h3>Dein Tagesziel</h3><b style={{ color: 'var(--brand)', fontSize: 20 }}>{fmt(t.kcal)} kcal</b></div>
@@ -47,7 +47,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="row between"><h3>✏️ Eigene Lebensmittel</h3><span className="small muted">{foodFavorites.length} Favoriten</span></div>
+        <div className="row between"><h3>Eigene Lebensmittel</h3><span className="small muted">{foodFavorites.length} Favoriten</span></div>
         {customFoods.length === 0 && <p className="small muted">Noch keine. Lege Produkte an, die Teller nicht kennt – z. B. beim Scannen, wenn ein Barcode nicht gefunden wird.</p>}
         {customFoods.map((c) => (
           <button key={c.id} className="ing-row" style={{ textAlign: 'left' }} onClick={() => setEditing(c)}>
@@ -68,7 +68,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
 
       {!isStandalone && (
         <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          <h3>📲 Als App installieren</h3>
+          <h3>Als App installieren</h3>
           <p className="small">In Safari unten auf <Share size={14} style={{ verticalAlign: -2 }} /> <b>Teilen</b> tippen → <b>„Zum Home-Bildschirm"</b>. Danach startet Teller im Vollbild wie eine normale App.</p>
         </div>
       )}
@@ -92,7 +92,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn ghost" onClick={() => { if (confirm('Wirklich alle Daten löschen?')) actions.reset(); }}>Alle Daten löschen</button>
       </div>
 
-      <p className="small muted center">Teller · Testversion 0.4<br />Produktdaten: Open Food Facts (ODbL)</p>
+      <p className="small muted center">Teller · Testversion 0.5<br />Produktdaten: Open Food Facts (ODbL)</p>
     </div>
   );
 }

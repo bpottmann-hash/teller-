@@ -3,6 +3,7 @@ import { Bar, BarChart, CartesianGrid, Line, LineChart, ReferenceLine, Responsiv
 import { calcTargets } from '../lib/calc';
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { Profile } from '../lib/types';
+import { Award, CalendarCheck, Flame, Sprout, Target, TrendingDown, type LucideIcon } from 'lucide-react';
 import { fmt, toast } from './ui';
 
 const shortDate = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
@@ -49,13 +50,13 @@ export default function Progress({ profile }: { profile: Profile }) {
   const last = weights.at(-1)?.kg;
   const delta = first != null && last != null ? last - first : 0;
 
-  const badges: [string, string, boolean][] = [
-    ['🌱', 'Erster Eintrag', entries.length > 0],
-    ['🔥', '3 Tage in Folge', streak >= 3],
-    ['🏆', '7 Tage in Folge', streak >= 7],
-    ['🎯', '5× Ziel getroffen', onTarget >= 5],
-    ['💪', '5× Protein-Ziel', proteinDays >= 5],
-    ['⚖️', '1 kg Fortschritt', profile.goal === 'aufbauen' ? delta >= 1 : delta <= -1],
+  const badges: [LucideIcon, string, boolean][] = [
+    [Sprout, 'Erster Eintrag', entries.length > 0],
+    [Flame, '3 Tage in Folge', streak >= 3],
+    [CalendarCheck, '7 Tage in Folge', streak >= 7],
+    [Target, '5× Ziel getroffen', onTarget >= 5],
+    [Award, '5× Protein-Ziel', proteinDays >= 5],
+    [TrendingDown, '1 kg Fortschritt', profile.goal === 'aufbauen' ? delta >= 1 : delta <= -1],
   ];
 
   const weightData = weights.slice(-30).map((x) => ({ label: shortDate(x.date), kg: x.kg }));
@@ -67,7 +68,7 @@ export default function Progress({ profile }: { profile: Profile }) {
       <h1 className="page-title">Fortschritt</h1>
 
       <div className="stat-grid">
-        <div className="stat"><b>{streak} 🔥</b><span>Tage in Folge getrackt</span></div>
+        <div className="stat"><b>{streak}</b><span>Tage in Folge getrackt</span></div>
         <div className="stat"><b>{fmt(avg)}</b><span>Ø kcal (letzte 7 Tage)</span></div>
         <div className="stat"><b>{last != null ? `${last.toFixed(1).replace('.', ',')} kg` : '–'}</b><span>Aktuelles Gewicht</span></div>
         <div className="stat"><b style={{ color: delta === 0 ? undefined : (delta < 0) === (profile.goal !== 'aufbauen') ? 'var(--brand)' : 'var(--kcal)' }}>{delta > 0 ? '+' : ''}{delta.toFixed(1).replace('.', ',')} kg</b><span>seit Start</span></div>
@@ -79,12 +80,12 @@ export default function Progress({ profile }: { profile: Profile }) {
           <div style={{ height: 180, marginLeft: -20 }}>
             <ResponsiveContainer>
               <LineChart data={weightData}>
-                <CartesianGrid stroke="#eef1ec" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7b867f' }} axisLine={false} tickLine={false} />
-                <YAxis domain={[yMin, yMax]} tick={{ fontSize: 11, fill: '#7b867f' }} axisLine={false} tickLine={false} width={40} />
+                <CartesianGrid stroke="#E8EBE4" vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} />
+                <YAxis domain={[yMin, yMax]} tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} width={40} />
                 <Tooltip formatter={(v) => [`${String(v).replace('.', ',')} kg`, 'Gewicht']} />
-                {profile.goalWeightKg && <ReferenceLine y={profile.goalWeightKg} stroke="#22a86b" strokeDasharray="4 4" label={{ value: 'Ziel', fontSize: 11, fill: '#22a86b', position: 'insideTopRight' }} />}
-                <Line type="monotone" dataKey="kg" stroke="#22a86b" strokeWidth={3} dot={{ r: 3, fill: '#22a86b' }} />
+                {profile.goalWeightKg && <ReferenceLine y={profile.goalWeightKg} stroke="#2D6A4F" strokeDasharray="4 4" label={{ value: 'Ziel', fontSize: 11, fill: '#2D6A4F', position: 'insideTopRight' }} />}
+                <Line type="monotone" dataKey="kg" stroke="#2D6A4F" strokeWidth={3} dot={{ r: 3, fill: '#2D6A4F' }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -104,12 +105,12 @@ export default function Progress({ profile }: { profile: Profile }) {
         <div style={{ height: 170, marginLeft: -20 }}>
           <ResponsiveContainer>
             <BarChart data={week}>
-              <CartesianGrid stroke="#eef1ec" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7b867f' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, Math.ceil((Math.max(t.kcal, ...week.map((x) => x.kcal)) * 1.15) / 500) * 500]} tick={{ fontSize: 11, fill: '#7b867f' }} axisLine={false} tickLine={false} width={40} />
-              <Tooltip formatter={(v) => [`${fmt(Number(v))} kcal`, 'Gegessen']} cursor={{ fill: '#f2f5ef' }} />
-              <ReferenceLine y={t.kcal} stroke="#ff7a59" strokeDasharray="4 4" />
-              <Bar dataKey="kcal" fill="#4cc98a" radius={[8, 8, 8, 8]} maxBarSize={28} />
+              <CartesianGrid stroke="#E8EBE4" vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, Math.ceil((Math.max(t.kcal, ...week.map((x) => x.kcal)) * 1.15) / 500) * 500]} tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} width={40} />
+              <Tooltip formatter={(v) => [`${fmt(Number(v))} kcal`, 'Gegessen']} cursor={{ fill: '#F1F3EE' }} />
+              <ReferenceLine y={t.kcal} stroke="#1B2420" strokeDasharray="4 4" />
+              <Bar dataKey="kcal" fill="#2D6A4F" radius={[8, 8, 8, 8]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         </div>
@@ -118,7 +119,7 @@ export default function Progress({ profile }: { profile: Profile }) {
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
         <h3>Erfolge</h3>
         <div className="badges">
-          {badges.map(([e, l, ok]) => <div key={l} className={`badge ${ok ? '' : 'off'}`}><span className="e">{e}</span>{l}</div>)}
+          {badges.map(([Icon, l, ok]) => <div key={l} className={`badge ${ok ? '' : 'off'}`}><span className="e"><Icon size={19} /></span>{l}</div>)}
         </div>
       </div>
     </div>

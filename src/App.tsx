@@ -1,13 +1,15 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BookOpen, ChartLine, Home, User } from 'lucide-react';
 import Onboarding from './components/Onboarding';
-import Progress from './components/Progress';
 import ProfileView from './components/ProfileView';
 import { RecipeDetail, RecipeList } from './components/Recipes';
 import Today from './components/Today';
 import { ToastHost } from './components/ui';
 import type { Recipe } from './lib/recipes';
 import { useAppState } from './lib/store';
+
+// Diagramm-Bibliothek erst laden, wenn „Fortschritt“ geöffnet wird
+const Progress = lazy(() => import('./components/Progress'));
 
 type Tab = 'heute' | 'rezepte' | 'fortschritt' | 'profil';
 
@@ -39,7 +41,7 @@ export default function App() {
       ) : tab === 'rezepte' ? (
         <RecipeList onOpen={open} />
       ) : tab === 'fortschritt' ? (
-        <Progress profile={profile} />
+        <Suspense fallback={<div className="page"><h1 className="page-title">Fortschritt</h1></div>}><Progress profile={profile} /></Suspense>
       ) : (
         <ProfileView profile={profile} onEdit={() => setEditing(true)} />
       )}
