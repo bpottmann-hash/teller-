@@ -98,7 +98,7 @@ export default function ProfileView({ profile, onEdit }: { profile: Profile; onE
         <button className="btn ghost" onClick={() => { if (confirm('Wirklich alle Daten löschen?')) actions.reset(); }}>Alle Daten löschen</button>
       </div>
 
-      <p className="small muted center">Teller · Testversion 0.7<br />Produktdaten: Open Food Facts (ODbL)</p>
+      <p className="small muted center">Teller · Testversion 0.8<br />Produktdaten: Open Food Facts (ODbL)</p>
     </div>
   );
 }

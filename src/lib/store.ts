@@ -8,7 +8,7 @@ import type { AppState, CustomFood, DayExtras, DiaryEntry, FavoriteFood, MealKey
 const KEY = 'teller:v1';
 
 export const emptyState = (): AppState => ({
-  version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [], customFoods: [], foodFavorites: [],
+  version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [], customFoods: [], foodFavorites: [], recipePhotos: {},
   settings: { activityBonus: true, adaptive: true }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
 });
 
@@ -16,7 +16,7 @@ export const emptyState = (): AppState => ({
 export function normalize(raw: Partial<AppState> | null | undefined): AppState {
   const e = emptyState();
   if (!raw) return e;
-  return { ...e, ...raw, settings: { ...e.settings, ...(raw.settings ?? {}) }, deleted: raw.deleted ?? [], extras: raw.extras ?? {}, customFoods: raw.customFoods ?? [], foodFavorites: raw.foodFavorites ?? [] };
+  return { ...e, ...raw, settings: { ...e.settings, ...(raw.settings ?? {}) }, deleted: raw.deleted ?? [], extras: raw.extras ?? {}, customFoods: raw.customFoods ?? [], foodFavorites: raw.foodFavorites ?? [], recipePhotos: raw.recipePhotos ?? {} };
 }
 
 function load(): AppState {
@@ -135,6 +135,9 @@ export const actions = {
     const copies = src.map((e, i) => ({ ...e, id: uid(), date: toDate, createdAt: now + i }));
     set({ ...state, entries: [...state.entries, ...copies] });
     return copies.length;
+  },
+  setRecipePhoto(id: string, has: boolean) {
+    set({ ...state, recipePhotos: { ...state.recipePhotos, [id]: has ? Date.now() : -Date.now() } });
   },
   setSettings(patch: Partial<Settings>) {
     set({ ...state, settings: { ...state.settings, ...patch } });

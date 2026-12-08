@@ -43,10 +43,18 @@ export function mergeStates(a: AppState, b: AppState): AppState {
     weights: [...weights.values()].sort((x, y) => x.date.localeCompare(y.date)),
     extras,
     favorites: newer.favorites,
+    recipePhotos: mergePhotos(a.recipePhotos, b.recipePhotos),
     customFoods: [...custom.values()].sort((x, y) => x.createdAt - y.createdAt),
     foodFavorites: newer.foodFavorites.filter((f) => !del.has(f.key)),
     settings: newer.settings,
     deleted,
     updatedAt: Math.max(a.updatedAt, b.updatedAt),
   };
+}
+
+/** pro Rezept gewinnt die jüngere Änderung (Foto gesetzt oder entfernt) */
+function mergePhotos(a: Record<string, number>, b: Record<string, number>) {
+  const out = { ...a };
+  for (const [id, t] of Object.entries(b)) if (!(id in out) || Math.abs(t) > Math.abs(out[id])) out[id] = t;
+  return out;
 }

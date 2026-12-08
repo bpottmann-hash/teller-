@@ -103,6 +103,8 @@ export interface AppState {
   extras: Record<string, DayExtras>;
   favorites: string[]; // Rezept-IDs
   customFoods: CustomFood[];
+  /** Rezeptfotos: Zeitstempel > 0 = Foto vorhanden, < 0 = entfernt (für Sync) */
+  recipePhotos: Record<string, number>;
   foodFavorites: FavoriteFood[];
   settings: Settings;
   deleted: string[]; // gelöschte Eintrags-IDs (damit Sync sie nicht wiederbringt)

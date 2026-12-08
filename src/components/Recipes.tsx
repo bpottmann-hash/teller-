@@ -6,7 +6,8 @@ import { ALL_RECIPES, FILTER_TAGS, scaleGrams, type Recipe, type Tag } from '../
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { MealKey, Profile } from '../lib/types';
 import { MEAL_LABEL } from './AddFood';
-import { PlateArt } from './art';
+import RecipeImage from './RecipeImage';
+import PhotoButton from './PhotoButton';
 import { fmt, NumInput, Seg, toast } from './ui';
 
 type MealFilter = 'alle' | Recipe['meal'] | 'favoriten';
@@ -46,7 +47,7 @@ export function RecipeList({ onOpen }: { onOpen: (r: Recipe) => void }) {
         {list.map((r) => (
           <button key={r.id} className="recipe-card" onClick={() => onOpen(r)}>
             <div className="recipe-img">
-              <PlateArt recipe={r} />
+              <RecipeImage recipe={r} />
               {favorites.includes(r.id) && <span className="fav"><Heart size={15} fill="var(--protein)" color="var(--protein)" /></span>}
               {r.allTags.includes('High Protein') && <span className="pill">{r.perServing.protein} g Protein</span>}
             </div>
@@ -78,7 +79,8 @@ export function RecipeDetail({ recipe: r, profile, onBack }: { recipe: Recipe; p
   return (
     <div className="page">
       <div className="recipe-hero">
-        <PlateArt recipe={r} />
+        <RecipeImage recipe={r} />
+        <PhotoButton recipe={r} />
         <button className="icon-btn back" onClick={onBack} aria-label="Zurück"><ChevronLeft size={20} /></button>
         <button className="fav" onClick={() => actions.toggleFavorite(r.id)} aria-label="Favorit"><Heart size={18} fill={fav ? 'var(--protein)' : 'none'} color={fav ? 'var(--protein)' : 'var(--ink)'} /></button>
       </div>

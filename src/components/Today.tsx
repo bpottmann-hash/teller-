@@ -7,7 +7,8 @@ import { actions, todayISO, useAppState } from '../lib/store';
 import type { DiaryEntry, MealKey, Profile } from '../lib/types';
 import EditEntry from './EditEntry';
 import AddFood, { MEAL_LABEL } from './AddFood';
-import { DayPlate, MACRO_COLOR, PlateArt } from './art';
+import { DayPlate, MACRO_COLOR } from './art';
+import RecipeImage from './RecipeImage';
 import { Bar, fmt, NumInput, toast } from './ui';
 
 const MEALS: [MealKey, number][] = [['fruehstueck', 0.25], ['mittag', 0.35], ['abend', 0.3], ['snack', 0.1]];
@@ -178,7 +179,7 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
           <div className="chips" style={{ gap: 12 }}>
             {suggestions.map((r) => (
               <button key={r.id} className="recipe-card" style={{ width: 150, flexShrink: 0 }} onClick={() => onOpenRecipe(r)}>
-                <div className="recipe-img"><PlateArt recipe={r} /></div>
+                <div className="recipe-img"><RecipeImage recipe={r} /></div>
                 <div className="t">{r.title}</div>
                 <div className="m">{r.perServing.kcal} kcal, {r.perServing.protein} g Protein</div>
               </button>

@@ -8,7 +8,8 @@ import type { CustomFood, FavoriteFood } from '../lib/types';
 import CustomFoodForm from './CustomFoodForm';
 import type { MealKey } from '../lib/types';
 import Scanner, { warmUpScanner } from './Scanner';
-import { ingredientColor, PlateArt } from './art';
+import { ingredientColor } from './art';
+import RecipeImage from './RecipeImage';
 import { fmt, NumInput, Seg, Sheet, toast } from './ui';
 
 export const MEAL_LABEL: Record<MealKey, string> = { fruehstueck: 'Frühstück', mittag: 'Mittagessen', abend: 'Abendessen', snack: 'Snacks' };
@@ -203,7 +204,7 @@ export default function AddFood({ open, onClose, meal, date, onOpenRecipe }: { o
           {recipes.length > 0 && <div className="list-label">Rezepte</div>}
           {recipes.map((r) => (
             <button key={r.id} className="food-row" onClick={() => { onClose(); onOpenRecipe(r); }}>
-              <div className="food-thumb"><PlateArt recipe={r} /></div>
+              <div className="food-thumb"><RecipeImage recipe={r} /></div>
               <div className="grow"><div className="bold ellipsis">{r.title}</div><div className="small muted">1 Portion</div></div>
               <b className="small">{r.perServing.kcal} kcal</b>
             </button>
