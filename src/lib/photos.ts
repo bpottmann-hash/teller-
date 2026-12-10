@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { del, get, set } from 'idb-keyval';
 import { actions, useAppState } from './store';
-import { supabase, useSync } from './sync';
+import { currentSession, getSupabase, useSync } from './sync';
 
 /**
  * Rezeptfotos.
@@ -31,19 +31,17 @@ export async function compress(file: File, max = 1200, quality = 0.82): Promise<
   return new Promise((resolve, reject) => canvas.toBlob((b) => (b ? resolve(b) : reject(new Error('Bild konnte nicht verarbeitet werden'))), 'image/jpeg', quality));
 }
 
-async function userId() {
-  const { data } = (await supabase?.auth.getSession()) ?? { data: { session: null } };
-  return data.session?.user.id;
-}
+const userId = () => currentSession()?.user.id;
 
 export async function savePhoto(recipeId: string, file: File) {
   const blob = await compress(file);
   await set(key(recipeId), blob);
   actions.setRecipePhoto(recipeId, true);
   bump(recipeId);
-  const uid = await userId();
-  if (supabase && uid) {
-    const { error } = await supabase.storage.from(BUCKET).upload(`${uid}/${recipeId}.jpg`, blob, { upsert: true, contentType: 'image/jpeg' });
+  const uid = userId();
+  const sb = uid ? await getSupabase() : null;
+  if (sb && uid) {
+    const { error } = await sb.storage.from(BUCKET).upload(`${uid}/${recipeId}.jpg`, blob, { upsert: true, contentType: 'image/jpeg' });
     if (error) throw new Error(`Foto gespeichert, aber nicht hochgeladen: ${error.message}`);
   }
 }
@@ -52,8 +50,9 @@ export async function removePhoto(recipeId: string) {
   await del(key(recipeId));
   actions.setRecipePhoto(recipeId, false);
   bump(recipeId);
-  const uid = await userId();
-  if (supabase && uid) await supabase.storage.from(BUCKET).remove([`${uid}/${recipeId}.jpg`]);
+  const uid = userId();
+  const sb = uid ? await getSupabase() : null;
+  if (sb && uid) await sb.storage.from(BUCKET).remove([`${uid}/${recipeId}.jpg`]);
 }
 
 // kleine Benachrichtigung, damit alle Anzeigen eines Rezepts neu laden
@@ -81,8 +80,9 @@ export function useRecipePhoto(recipeId: string): string | null {
     (async () => {
       if (!has) { setUrl(null); return; }
       let blob = (await get(key(recipeId))) as Blob | undefined;
-      if (!blob && supabase && session) {
-        const { data } = await supabase.storage.from(BUCKET).download(`${session.user.id}/${recipeId}.jpg`);
+      if (!blob && session) {
+        const sb = await getSupabase();
+        const { data } = (await sb?.storage.from(BUCKET).download(`${session.user.id}/${recipeId}.jpg`)) ?? { data: null };
         if (data) { blob = data; await set(key(recipeId), data); }
       }
       if (cancelled || !blob) return;

@@ -9,7 +9,7 @@ const KEY = 'teller:v1';
 
 export const emptyState = (): AppState => ({
   version: 1, profile: null, entries: [], weights: [], extras: {}, favorites: [], customFoods: [], foodFavorites: [], recipePhotos: {},
-  settings: { activityBonus: true, adaptive: true }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
+  settings: { activityBonus: true, adaptive: true, theme: 'system' }, deleted: [], profileUpdatedAt: 0, updatedAt: 0,
 });
 
 /** Ergänzt fehlende Felder (ältere Version oder Server-Daten). */
@@ -46,6 +46,8 @@ const set = (next: AppState) => setState(next, 'user');
 
 export const getState = () => state;
 export const onUserChange = (l: () => void) => { changeListeners.add(l); return () => changeListeners.delete(l); };
+/** Jede Änderung (auch vom Sync) */
+export const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 
 export function useAppState(): AppState {
   return useSyncExternalStore(
@@ -76,8 +78,10 @@ export const actions = {
       .sort((a, b) => a.date.localeCompare(b.date));
     set({ ...state, profile, weights, profileUpdatedAt: now });
   },
-  addEntry(e: Omit<DiaryEntry, 'id' | 'createdAt'>) {
-    set({ ...state, entries: [...state.entries, { ...e, id: uid(), createdAt: Date.now() }] });
+  addEntry(e: Omit<DiaryEntry, 'id' | 'createdAt'>): DiaryEntry {
+    const entry = { ...e, id: uid(), createdAt: Date.now() };
+    set({ ...state, entries: [...state.entries, entry] });
+    return entry;
   },
   removeEntry(id: string): DiaryEntry | undefined {
     const entry = state.entries.find((e) => e.id === id);

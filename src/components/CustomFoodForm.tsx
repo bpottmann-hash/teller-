@@ -36,22 +36,22 @@ export default function CustomFoodForm({ initial, barcode, onBack, onSaved, addA
 
   return (
     <>
-      <button className="row small bold" style={{ color: 'var(--brand)' }} onClick={onBack}><ChevronLeft size={16} /> Zurück</button>
+      <button className="link-btn" onClick={onBack}><ChevronLeft size={18} /> Zurück</button>
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <h3>{initial ? 'Lebensmittel bearbeiten' : 'Eigenes Lebensmittel'}</h3>
-        <input className="input" placeholder="Name (z. B. Mamas Lasagne, Proteinbrot)" value={name} onChange={(e) => setName(e.target.value)} />
-        <input className="input" placeholder="Marke / Notiz (optional)" value={brand} onChange={(e) => setBrand(e.target.value)} />
+        <h2>{initial ? 'Lebensmittel bearbeiten' : 'Eigenes Lebensmittel'}</h2>
+        <input className="input" aria-label="Name" placeholder="Name (z. B. Mamas Lasagne, Proteinbrot)" value={name} onChange={(e) => setName(e.target.value)} />
+        <input className="input" aria-label="Marke oder Notiz" placeholder="Marke / Notiz (optional)" value={brand} onChange={(e) => setBrand(e.target.value)} />
         {code && <div className="small muted">Barcode: <b>{code}</b> – wird beim nächsten Scan direkt erkannt.</div>}
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="row between"><b>Nährwerte pro 100</b><div style={{ width: 150 }}><Seg value={unit} onChange={setUnit} options={[['g', 'g'], ['ml', 'ml']]} /></div></div>
+        <div className="row between"><b>Nährwerte pro 100</b><div style={{ width: 150 }}><Seg label="Einheit" value={unit} onChange={setUnit} options={[['g', 'g'], ['ml', 'ml']]} /></div></div>
         <p className="small muted">Steht auf der Packung in der Nährwerttabelle.</p>
         {field('kcal', 'Kalorien (kcal)')}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 8 }}>
           {field('protein', 'Protein g')}{field('carbs', 'Kohlenh. g')}{field('fat', 'Fett g')}
         </div>
-        {suspicious && <p className="small" style={{ color: 'var(--kcal)' }}>Die Makros ergeben ca. {Math.round(macroKcal)} kcal – bitte die Werte prüfen.</p>}
+        {suspicious && <p className="small danger" role="alert">Die Makros ergeben ca. {Math.round(macroKcal)} kcal – bitte die Werte prüfen.</p>}
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>

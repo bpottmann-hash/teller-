@@ -2,22 +2,6 @@ import { useEffect, useState, type ReactNode } from 'react';
 import type React from 'react';
 import { X } from 'lucide-react';
 
-export function Ring({ value, max, size = 150, stroke = 12, children }: { value: number; max: number; size?: number; stroke?: number; children?: ReactNode }) {
-  const r = (size - stroke) / 2;
-  const c = 2 * Math.PI * r;
-  const pct = Math.min(1, max > 0 ? value / max : 0);
-  return (
-    <div style={{ position: 'relative', width: size, height: size }}>
-      <svg width={size} height={size} style={{ transform: 'rotate(-90deg)' }}>
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,.25)" strokeWidth={stroke} />
-        <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#fff" strokeWidth={stroke} strokeLinecap="round"
-          strokeDasharray={c} strokeDashoffset={c * (1 - pct)} style={{ transition: 'stroke-dashoffset .6s ease' }} />
-      </svg>
-      <div style={{ position: 'absolute', inset: 0, display: 'grid', placeItems: 'center', textAlign: 'center' }}>{children}</div>
-    </div>
-  );
-}
-
 export function Bar({ value, max, color }: { value: number; max: number; color?: string }) {
   const pct = Math.min(100, max > 0 ? (value / max) * 100 : 0);
   return <div className="bar"><i style={{ width: `${pct}%`, background: color }} /></div>;
@@ -28,17 +12,19 @@ export function Sheet({ open, onClose, title, children, headerExtra }: { open: b
     if (!open) return;
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, [open]);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose(); };
+    window.addEventListener('keydown', onKey);
+    return () => { document.body.style.overflow = prev; window.removeEventListener('keydown', onKey); };
+  }, [open, onClose]);
   if (!open) return null;
   return (
     <>
       <div className="sheet-backdrop" onClick={onClose} />
-      <div className="sheet" role="dialog" aria-label={title}>
+      <div className="sheet" role="dialog" aria-modal="true" aria-label={title}>
         <div className="sheet-head">
           <div className="sheet-grip" />
           <div className="row between">
-            <h3 style={{ fontSize: 20, fontWeight: 800 }}>{title}</h3>
+            <h2>{title}</h2>
             <button className="icon-btn" onClick={onClose} aria-label="Schließen"><X size={18} /></button>
           </div>
           {headerExtra}
@@ -69,17 +55,37 @@ export function ToastHost() {
   );
 }
 
-export function Seg<T extends string>({ value, options, onChange }: { value: T; options: [T, string][]; onChange: (v: T) => void }) {
+export function Seg<T extends string>({ value, options, onChange, label }: { value: T; options: [T, ReactNode, string?][]; onChange: (v: T) => void; label?: string }) {
   return (
-    <div className="seg">
-      {options.map(([v, l]) => (
-        <button key={v} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{l}</button>
+    <div className="seg" role="group" aria-label={label}>
+      {options.map(([v, l, aria]) => (
+        <button key={v} className={v === value ? 'on' : ''} aria-pressed={v === value} aria-label={aria} onClick={() => onChange(v)}>{l}</button>
       ))}
     </div>
   );
 }
 
 export const fmt = (n: number) => Math.round(n).toLocaleString('de-DE');
+
+/** „1 Favorit“, „3 Favoriten“ */
+export const plural = (n: number, one: string, many: string) => `${fmt(n)} ${n === 1 ? one : many}`;
+
+/** Milliliter als Liter: 0 → „0“, 250 → „0,25“, 1500 → „1,5“ */
+export const liters = (ml: number) => (ml / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 });
+
+/** Schalter im iOS-Stil. Darunter steckt ein echtes Kontrollkästchen (Screenreader, Tastatur). */
+export function Toggle({ checked, onChange, label, hint }: { checked: boolean; onChange: (v: boolean) => void; label: ReactNode; hint?: ReactNode }) {
+  return (
+    <label className="toggle-row">
+      <span className="grow">
+        <span className="tl">{label}</span>
+        {hint && <span className="th">{hint}</span>}
+      </span>
+      <input type="checkbox" role="switch" className="switch-input" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span className="switch" aria-hidden="true" />
+    </label>
+  );
+}
 
 
 const toText = (n: number | undefined) => (n == null || Number.isNaN(n) ? '' : String(n).replace('.', ','));

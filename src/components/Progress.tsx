@@ -5,7 +5,8 @@ import { actions, todayISO, useAppState } from '../lib/store';
 import { Sparkles } from 'lucide-react';
 import type { Profile } from '../lib/types';
 import { Award, CalendarCheck, Flame, Sprout, Target, TrendingDown, type LucideIcon } from 'lucide-react';
-import { fmt, toast } from './ui';
+import { useThemeColors } from '../lib/theme';
+import { fmt, toast, Toggle } from './ui';
 
 const shortDate = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'numeric' });
 const weekday = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2);
@@ -22,6 +23,7 @@ export default function Progress({ profile }: { profile: Profile }) {
   const { entries, weights, settings } = useAppState();
   const { targets: t, adaptive } = useTargets(profile);
   const [w, setW] = useState('');
+  const col = useThemeColors();
 
   const byDay = useMemo(() => {
     const m = new Map<string, { kcal: number; protein: number }>();
@@ -72,14 +74,11 @@ export default function Progress({ profile }: { profile: Profile }) {
         <div className="stat"><b>{streak}</b><span>Tage in Folge getrackt</span></div>
         <div className="stat"><b>{fmt(avg)}</b><span>Ø kcal (letzte 7 Tage)</span></div>
         <div className="stat"><b>{last != null ? `${last.toFixed(1).replace('.', ',')} kg` : '–'}</b><span>Aktuelles Gewicht</span></div>
-        <div className="stat"><b style={{ color: delta === 0 ? undefined : (delta < 0) === (profile.goal !== 'aufbauen') ? 'var(--brand)' : 'var(--kcal)' }}>{delta > 0 ? '+' : ''}{delta.toFixed(1).replace('.', ',')} kg</b><span>seit Start</span></div>
+        <div className="stat"><b style={{ color: delta === 0 ? undefined : (delta < 0) === (profile.goal !== 'aufbauen') ? 'var(--brand)' : 'var(--ink)' }}>{delta > 0 ? '+' : ''}{delta.toFixed(1).replace('.', ',')} kg</b><span>seit Start</span></div>
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div className="row between">
-          <h3 className="row" style={{ gap: 8 }}><Sparkles size={17} /> Dein echter Verbrauch</h3>
-          <input type="checkbox" aria-label="Kalorienbedarf lernen" checked={settings.adaptive} onChange={(e) => actions.setSettings({ adaptive: e.target.checked })} style={{ width: 22, height: 22, accentColor: 'var(--brand)' }} />
-        </div>
+        <h2 className="row" style={{ gap: 8 }}><Sparkles size={17} /> Dein echter Verbrauch</h2>
         {adaptive.ready ? (
           <>
             <div className="row" style={{ alignItems: 'baseline', gap: 8 }}>
@@ -100,20 +99,21 @@ export default function Progress({ profile }: { profile: Profile }) {
             <div className="bar"><i style={{ width: `${Math.min(100, (adaptive.loggedDays / 10) * 100)}%`, background: 'var(--brand)' }} /></div>
           </>
         )}
+        <Toggle checked={settings.adaptive} onChange={(v) => actions.setSettings({ adaptive: v })} label="Ziel automatisch anpassen" hint="Teller lernt aus deinen Einträgen und deinem Gewicht" />
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h3>Gewicht</h3>
+        <h2>Gewicht</h2>
         {weightData.length >= 2 ? (
           <div style={{ height: 180, marginLeft: -20 }}>
             <ResponsiveContainer>
               <LineChart data={weightData}>
-                <CartesianGrid stroke="#E8EBE4" vertical={false} />
-                <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} />
-                <YAxis domain={[yMin, yMax]} tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} width={40} />
-                <Tooltip formatter={(v) => [`${String(v).replace('.', ',')} kg`, 'Gewicht']} />
-                {profile.goalWeightKg && <ReferenceLine y={profile.goalWeightKg} stroke="#2D6A4F" strokeDasharray="4 4" label={{ value: 'Ziel', fontSize: 11, fill: '#2D6A4F', position: 'insideTopRight' }} />}
-                <Line type="monotone" animationDuration={500} dataKey="kg" stroke="#2D6A4F" strokeWidth={3} dot={{ r: 3, fill: '#2D6A4F' }} />
+                <CartesianGrid stroke={col.line} vertical={false} />
+                <XAxis dataKey="label" tick={{ fontSize: 11, fill: col.muted }} axisLine={false} tickLine={false} />
+                <YAxis domain={[yMin, yMax]} tick={{ fontSize: 11, fill: col.muted }} axisLine={false} tickLine={false} width={40} />
+                <Tooltip formatter={(v) => [`${String(v).replace('.', ',')} kg`, 'Gewicht']} contentStyle={{ background: col.surface, border: 0, borderRadius: 12, color: col.ink }} />
+                {profile.goalWeightKg && <ReferenceLine y={profile.goalWeightKg} stroke={col.brand} strokeDasharray="4 4" label={{ value: 'Ziel', fontSize: 11, fill: col.brand, position: 'insideTopRight' }} />}
+                <Line type="monotone" animationDuration={500} dataKey="kg" stroke={col.brand} strokeWidth={3} dot={{ r: 3, fill: col.brand }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
@@ -123,31 +123,31 @@ export default function Progress({ profile }: { profile: Profile }) {
           const kg = Number(w.replace(',', '.'));
           if (kg > 30 && kg < 300) { actions.logWeight(todayISO(), kg); setW(''); toast('Gewicht gespeichert'); }
         }}>
-          <input className="input" inputMode="decimal" placeholder="Gewicht heute (kg)" value={w} onChange={(e) => setW(e.target.value)} />
-          <button className="btn" style={{ width: 'auto' }} type="submit">Speichern</button>
+          <input className="input" inputMode="decimal" enterKeyHint="done" aria-label="Gewicht heute in kg" placeholder="Gewicht heute (kg)" value={w} onChange={(e) => setW(e.target.value)} />
+          <button className="btn auto" type="submit">Speichern</button>
         </form>
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div className="row between"><h3>Kalorien diese Woche</h3><span className="small muted">Ziel {fmt(t.kcal)}</span></div>
+        <div className="row between"><h2>Kalorien diese Woche</h2><span className="small muted">Ziel {fmt(t.kcal)}</span></div>
         <div style={{ height: 170, marginLeft: -20 }}>
           <ResponsiveContainer>
             <BarChart data={week}>
-              <CartesianGrid stroke="#E8EBE4" vertical={false} />
-              <XAxis dataKey="label" tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} />
-              <YAxis domain={[0, Math.ceil((Math.max(t.kcal, ...week.map((x) => x.kcal)) * 1.15) / 500) * 500]} tick={{ fontSize: 11, fill: '#7C8781' }} axisLine={false} tickLine={false} width={40} />
-              <Tooltip formatter={(v) => [`${fmt(Number(v))} kcal`, 'Gegessen']} cursor={{ fill: '#F1F3EE' }} />
-              <ReferenceLine y={t.kcal} stroke="#1B2420" strokeDasharray="4 4" />
-              <Bar dataKey="kcal" fill="#2D6A4F" radius={[8, 8, 8, 8]} maxBarSize={28} />
+              <CartesianGrid stroke={col.line} vertical={false} />
+              <XAxis dataKey="label" tick={{ fontSize: 11, fill: col.muted }} axisLine={false} tickLine={false} />
+              <YAxis domain={[0, Math.ceil((Math.max(t.kcal, ...week.map((x) => x.kcal)) * 1.15) / 500) * 500]} tick={{ fontSize: 11, fill: col.muted }} axisLine={false} tickLine={false} width={40} />
+              <Tooltip formatter={(v) => [`${fmt(Number(v))} kcal`, 'Gegessen']} cursor={{ fill: col.surface2 }} contentStyle={{ background: col.surface, border: 0, borderRadius: 12, color: col.ink }} />
+              <ReferenceLine y={t.kcal} stroke={col.ink} strokeDasharray="4 4" />
+              <Bar dataKey="kcal" fill={col.brand} radius={[8, 8, 8, 8]} maxBarSize={28} />
             </BarChart>
           </ResponsiveContainer>
         </div>
       </div>
 
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-        <h3>Erfolge</h3>
+        <h2>Erfolge</h2>
         <div className="badges">
-          {badges.map(([Icon, l, ok]) => <div key={l} className={`badge ${ok ? '' : 'off'}`}><span className="e"><Icon size={19} /></span>{l}</div>)}
+          {badges.map(([Icon, l, ok]) => <div key={l} className={`badge ${ok ? '' : 'off'}`} aria-label={`${l}${ok ? ', erreicht' : ', noch offen'}`}><span className="e" aria-hidden="true"><Icon size={19} /></span>{l}</div>)}
         </div>
       </div>
     </div>

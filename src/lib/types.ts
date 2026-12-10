@@ -78,6 +78,15 @@ export interface CustomFood {
 }
 
 /** Gemerktes Lebensmittel (Momentaufnahme, damit es auch offline klappt). */
+/** Zusatzangaben aus Open Food Facts (je 100 g/ml). */
+export interface FoodExtra {
+  nutriscore?: 'a' | 'b' | 'c' | 'd' | 'e';
+  sugar?: number;
+  satFat?: number;
+  salt?: number;
+  fiber?: number;
+}
+
 export interface FavoriteFood {
   key: string;
   name: string;
@@ -88,11 +97,15 @@ export interface FavoriteFood {
   servingG?: number;
   servingLabel?: string;
   source: 'zutat' | 'openfoodfacts' | 'eigen';
+  extra?: FoodExtra;
 }
 
+export type ThemePref = 'system' | 'hell' | 'dunkel';
+
 export interface Settings {
-  activityBonus: boolean; // Bonus-kcal für Schritte über dem Alltagsniveau
+  activityBonus: boolean; // Bonus-kcal für Bewegung über dem Alltagsniveau (Schritte oder aktive Energie)
   adaptive: boolean; // Kalorienbedarf aus echten Daten lernen
+  theme: ThemePref; // Darstellung: wie das iPhone, immer hell oder immer dunkel
 }
 
 export interface AppState {

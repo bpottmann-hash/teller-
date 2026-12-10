@@ -34,7 +34,9 @@ export default defineConfig(({ mode }) => ({
             ],
           },
           workbox: {
-            globPatterns: ['**/*.{js,css,html,svg,png,wasm}'],
+            globPatterns: ['**/*.{js,css,html,svg,png,wasm,woff2}'],
+            // Startbilder holt iOS nur beim Hinzufügen zum Home-Bildschirm – nicht vorab cachen
+            globIgnores: ['**/splash/**'],
             maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
             runtimeCaching: [
               {

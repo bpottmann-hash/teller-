@@ -34,12 +34,25 @@ describe('Rechenkern', () => {
   });
 });
 
-import { activityBonus } from './calc';
+import { activityBonus, activityBonusInfo, expectedActiveKcal } from './calc';
 describe('Bewegungsbonus', () => {
-  it('erst über dem Alltagsniveau', () => {
-    expect(activityBonus(ben, 9000)).toBe(0);
-    expect(activityBonus(ben, 14000)).toBe(190); // 4.000 × 0,0475
-    expect(activityBonus(ben, 60000)).toBe(600);
+  it('Schritte: erst über dem Alltagsniveau', () => {
+    expect(activityBonus(ben, { steps: 9000 })).toBe(0);
+    expect(activityBonus(ben, { steps: 14000 })).toBe(190); // 4.000 × 0,0475
+    expect(activityBonus(ben, { steps: 60000 })).toBe(600);
     expect(activityBonus(ben, undefined)).toBe(0);
+    expect(activityBonus(ben, {})).toBe(0);
+  });
+  it('aktive Energie: nur über der eingeplanten Bewegung, gedämpft', () => {
+    // 2012,5 × 1,56 × 0,9 − 2012,5 ≈ 813 kcal stecken schon im Ziel
+    expect(Math.round(expectedActiveKcal(ben))).toBe(813);
+    expect(activityBonus(ben, { activeKcal: 500 })).toBe(0);
+    expect(activityBonus(ben, { activeKcal: 1200 })).toBe(310); // (1200 − 813) × 0,8
+    expect(activityBonus(ben, { activeKcal: 4000 })).toBe(800);
+  });
+  it('der größere Wert zählt, nicht beide', () => {
+    expect(activityBonusInfo(ben, { steps: 14000, activeKcal: 1200 })).toEqual({ kcal: 310, source: 'energie' });
+    expect(activityBonusInfo(ben, { steps: 14000, activeKcal: 300 })).toEqual({ kcal: 190, source: 'schritte' });
+    expect(activityBonusInfo(ben, { steps: 3000, activeKcal: 300 })).toEqual({ kcal: 0, source: null });
   });
 });

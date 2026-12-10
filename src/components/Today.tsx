@@ -1,7 +1,8 @@
 import { useTargets } from '../lib/adaptive';
 import { useMemo, useState } from 'react';
-import { Droplet, Footprints, Plus, RotateCcw, X } from 'lucide-react';
-import { activityBonus, BASELINE_STEPS } from '../lib/calc';
+import { Droplet, Footprints, Minus, Plus, RotateCcw, X } from 'lucide-react';
+import { activityBonusInfo, BASELINE_STEPS } from '../lib/calc';
+import { quickPicks } from '../lib/quick';
 import { ALL_RECIPES, type Recipe } from '../lib/recipes';
 import { actions, todayISO, useAppState } from '../lib/store';
 import type { DiaryEntry, MealKey, Profile } from '../lib/types';
@@ -9,9 +10,10 @@ import EditEntry from './EditEntry';
 import AddFood, { MEAL_LABEL } from './AddFood';
 import { DayPlate, MACRO_COLOR } from './art';
 import RecipeImage from './RecipeImage';
-import { Bar, fmt, NumInput, toast } from './ui';
+import { Bar, fmt, liters, NumInput, toast } from './ui';
 
 const MEALS: [MealKey, number][] = [['fruehstueck', 0.25], ['mittag', 0.35], ['abend', 0.3], ['snack', 0.1]];
+const GLASS = 250;
 
 export function shiftDate(iso: string, days: number) {
   const d = new Date(iso + 'T12:00:00');
@@ -27,7 +29,7 @@ function heading(iso: string) {
 const longDate = (iso: string) => new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long' });
 
 export default function Today({ profile, onOpenRecipe }: { profile: Profile; onOpenRecipe: (r: Recipe) => void }) {
-  const { entries, extras, settings } = useAppState();
+  const { entries, extras, settings, foodFavorites } = useAppState();
   const [date, setDate] = useState(todayISO());
   const [addFor, setAddFor] = useState<MealKey | null>(null);
   const [editSteps, setEditSteps] = useState(false);
@@ -38,10 +40,10 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
   const day = entries.filter((e) => e.date === date);
   const sum = day.reduce((a, e) => ({ kcal: a.kcal + e.kcal, protein: a.protein + e.protein, carbs: a.carbs + e.carbs, fat: a.fat + e.fat }), { kcal: 0, protein: 0, carbs: 0, fat: 0 });
   const ex = extras[date] ?? { waterMl: 0 };
-  const bonus = settings.activityBonus ? activityBonus(profile, ex.steps) : 0;
+  const bonusInfo = settings.activityBonus ? activityBonusInfo(profile, ex) : { kcal: 0, source: null };
+  const bonus = bonusInfo.kcal;
   const goal = t.kcal + bonus;
   const left = goal - sum.kcal;
-  const glasses = Math.ceil(t.waterMl / 250);
   const baseline = BASELINE_STEPS[profile.everyday];
 
   // Woche (Mo–So) rund um den gewählten Tag
@@ -51,7 +53,8 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
     return Array.from({ length: 7 }, (_, i) => {
       const iso = shiftDate(monday, i);
       const kcal = entries.filter((e) => e.date === iso).reduce((a, e) => a + e.kcal, 0);
-      return { iso, kcal, wd: new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2), dn: Number(iso.slice(8)) };
+      const long = new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long' });
+      return { iso, kcal, long, wd: new Date(iso + 'T12:00:00').toLocaleDateString('de-DE', { weekday: 'short' }).slice(0, 2), dn: Number(iso.slice(8)) };
     });
   }, [date, entries]);
 
@@ -64,6 +67,11 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
       .slice(0, 6);
   }, [left]);
 
+  const addWater = (delta: number) => {
+    const next = Math.max(0, ex.waterMl + delta);
+    actions.setExtras(date, { waterMl: next });
+  };
+
   return (
     <div className="page">
       <div className="today-head">
@@ -71,12 +79,12 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
           <h1>{heading(date)}</h1>
           <div className="small muted">{longDate(date)}</div>
         </div>
-        {date !== today && <button onClick={() => setDate(today)}>Zu heute</button>}
+        {date !== today && <button className="link-btn" onClick={() => setDate(today)}>Zu heute</button>}
       </div>
 
-      <div className="weekstrip" role="tablist" aria-label="Woche">
+      <div className="weekstrip" role="group" aria-label="Tag wählen">
         {week.map((w) => (
-          <button key={w.iso} role="tab" aria-selected={w.iso === date} disabled={w.iso > today}
+          <button key={w.iso} aria-pressed={w.iso === date} aria-label={`${w.long}${w.kcal > 0 ? `, ${fmt(w.kcal)} kcal` : ''}`} disabled={w.iso > today}
             className={`wday ${w.iso === date ? 'on' : ''} ${w.kcal > 0 ? (Math.abs(w.kcal - t.kcal) <= t.kcal * 0.1 ? 'hit' : 'logged') : ''}`}
             onClick={() => setDate(w.iso)}>
             {w.wd}<b>{w.dn}</b><i />
@@ -108,26 +116,39 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
           const items = day.filter((e) => e.meal === key);
           const kcal = items.reduce((a, e) => a + e.kcal, 0);
           const prev = items.length === 0 ? entries.filter((e) => e.date === shiftDate(date, -1) && e.meal === key) : [];
+          const picks = items.length === 0 ? quickPicks(entries, foodFavorites, key, date) : [];
           return (
-            <section key={key} className="meal">
+            <section key={key} className="meal" aria-labelledby={`meal-${key}`}>
               <div className="meal-head">
                 <div className="grow">
-                  <h3>{MEAL_LABEL[key]}</h3>
+                  <h2 id={`meal-${key}`}>{MEAL_LABEL[key]}</h2>
                   <div className="meal-kcal">{kcal > 0 ? `${fmt(kcal)} kcal` : `Vorschlag: ca. ${fmt(Math.round((goal * share) / 10) * 10)} kcal`}</div>
                 </div>
                 <button className="add-btn" onClick={() => setAddFor(key)} aria-label={`${MEAL_LABEL[key]} hinzufügen`}><Plus size={20} /></button>
               </div>
-              {prev.length > 0 && (
-                <button className="repeat" onClick={() => {
-                  const n = actions.copyMeal(shiftDate(date, -1), date, key);
-                  toast(`${n} ${n === 1 ? 'Eintrag' : 'Einträge'} von gestern übernommen`);
-                }}>
-                  <RotateCcw size={14} /> Wie gestern: {prev.length === 1 ? prev[0].name : `${prev.length} Einträge`} ({fmt(prev.reduce((a, e) => a + e.kcal, 0))} kcal)
-                </button>
+              {(prev.length > 0 || picks.length > 0) && (
+                <div className="quick-row">
+                  {prev.length > 0 && (
+                    <button className="qchip" onClick={() => {
+                      const n = actions.copyMeal(shiftDate(date, -1), date, key);
+                      toast(`${n} ${n === 1 ? 'Eintrag' : 'Einträge'} von gestern übernommen`);
+                    }}>
+                      <RotateCcw size={15} /> Wie gestern <span>{prev.length === 1 ? prev[0].name : `${prev.length} Einträge`}, {fmt(prev.reduce((a, e) => a + e.kcal, 0))} kcal</span>
+                    </button>
+                  )}
+                  {picks.map((q) => (
+                    <button key={q.key} className="qchip" aria-label={`${q.name}, ${q.amount}, zu ${MEAL_LABEL[key]} hinzufügen`} onClick={() => {
+                      const added = actions.addEntry({ ...q.entry, date, meal: key });
+                      toast(`${q.name} hinzugefügt`, { label: 'Rückgängig', run: () => actions.removeEntry(added.id) });
+                    }}>
+                      <Plus size={15} /> {q.name} <span>{q.amount}</span>
+                    </button>
+                  ))}
+                </div>
               )}
               {items.map((e) => (
                 <div key={e.id} className="entry">
-                  <button className="entry-btn" onClick={() => setEditing(e)} aria-label={`${e.name} bearbeiten`}>
+                  <button className="entry-btn" onClick={() => setEditing(e)} aria-label={`${e.name}, ${e.amount}, ${e.kcal} kcal – bearbeiten`}>
                     <div className="grow">
                       <div className="ellipsis">{e.name}</div>
                       <div className="small muted">{e.amount}</div>
@@ -137,7 +158,7 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
                   <button className="del" onClick={() => {
                     const removed = actions.removeEntry(e.id);
                     if (removed) toast(`${e.name} gelöscht`, { label: 'Rückgängig', run: () => actions.restoreEntry(removed) });
-                  }} aria-label={`${e.name} löschen`}><X size={17} /></button>
+                  }} aria-label={`${e.name} löschen`}><X size={18} /></button>
                 </div>
               ))}
             </section>
@@ -148,27 +169,29 @@ export default function Today({ profile, onOpenRecipe }: { profile: Profile; onO
       <div className="mini-cards">
         <div className="mini">
           <div className="t"><Droplet size={16} color="var(--water)" /> Wasser</div>
-          <div className="n">{(ex.waterMl / 1000).toLocaleString('de-DE', { maximumFractionDigits: 2 })} <span>/ {(t.waterMl / 1000).toFixed(1).replace('.', ',')} l</span></div>
-          <div className="water">
-            {Array.from({ length: glasses }, (_, i) => (
-              <button key={i} className={`glass ${i < ex.waterMl / 250 ? 'full' : ''}`} aria-label={`${(i + 1) * 250} ml`}
-                onClick={() => actions.setExtras(date, { waterMl: (i + 1) * 250 === ex.waterMl ? i * 250 : (i + 1) * 250 })} />
-            ))}
+          <div className="n" aria-live="polite">{liters(ex.waterMl)} <span>/ {liters(t.waterMl)} l</span></div>
+          <Bar value={ex.waterMl} max={t.waterMl} color="var(--water)" />
+          <div className="foot">
+            <button className="round-btn" onClick={() => addWater(-GLASS)} disabled={ex.waterMl <= 0} aria-label="Ein Glas weniger"><Minus size={18} /></button>
+            <button className="pill-btn" onClick={() => addWater(GLASS)} aria-label="Ein Glas Wasser (250 ml) dazu"><Plus size={16} /> Glas</button>
           </div>
         </div>
         <div className="mini">
           <div className="t"><Footprints size={16} /> Schritte</div>
           {editSteps && !ex.fromHealth ? (
-            <NumInput decimal={false} autoFocus placeholder="z. B. 8500" value={ex.steps}
+            <NumInput decimal={false} autoFocus placeholder="z. B. 8500" aria-label="Schritte heute" value={ex.steps}
               onChange={(v) => actions.setExtras(date, { steps: v || undefined })} onBlur={() => setEditSteps(false)} />
           ) : (
-            <button className="n" style={{ textAlign: 'left' }} onClick={() => !ex.fromHealth && setEditSteps(true)}>
-              {ex.steps ? fmt(ex.steps) : <span style={{ fontSize: 16 }}>Eintragen</span>}
+            <button className="n" onClick={() => !ex.fromHealth && setEditSteps(true)} aria-label={ex.fromHealth ? `${fmt(ex.steps ?? 0)} Schritte aus Apple Health` : 'Schritte eintragen'}>
+              {ex.steps ? fmt(ex.steps) : <span style={{ fontSize: 16, color: 'var(--brand)', fontWeight: 650 }}>Eintragen</span>}
             </button>
           )}
           <Bar value={ex.steps ?? 0} max={baseline} color="var(--brand)" />
-          <div className="s">
-            {bonus > 0 ? `+${fmt(bonus)} kcal Bonus für Bewegung` : ex.fromHealth ? `Aus Apple Health${ex.activeKcal ? `, ${fmt(ex.activeKcal)} aktive kcal` : ''}` : `Bonus ab ${fmt(baseline)} Schritten`}
+          <div className="s foot" style={{ display: 'block' }}>
+            {bonus > 0
+              ? `+${fmt(bonus)} kcal Bonus ${bonusInfo.source === 'energie' ? `(${fmt(ex.activeKcal ?? 0)} aktive kcal)` : 'für deine Schritte'}`
+              : ex.fromHealth ? `Aus Apple Health${ex.activeKcal ? `, ${fmt(ex.activeKcal)} aktive kcal` : ''}`
+              : settings.activityBonus ? `Bonus ab ${fmt(baseline)} Schritten` : 'Bewegungsbonus ist aus'}
           </div>
         </div>
       </div>

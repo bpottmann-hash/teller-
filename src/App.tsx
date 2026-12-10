@@ -26,6 +26,7 @@ export default function App() {
   if (!profile || editing) {
     return (
       <div className="app" style={{ paddingBottom: 0 }}>
+        <ToastHost />
         <Onboarding initial={profile} onDone={() => { setEditing(false); setTab('heute'); }} />
       </div>
     );
@@ -36,6 +37,7 @@ export default function App() {
 
   return (
     <div className="app">
+      <main>
       {recipe ? (
         <RecipeDetail recipe={recipe} profile={profile} onBack={() => setRecipe(null)} />
       ) : tab === 'heute' ? (
@@ -47,11 +49,12 @@ export default function App() {
       ) : (
         <ProfileView profile={profile} onEdit={() => setEditing(true)} />
       )}
-      <nav className="tabbar">
+      </main>
+      <nav className="tabbar" aria-label="Hauptmenü">
         <div className="tabbar-inner">
           {tabs.map(([k, l, Icon]) => (
-            <button key={k} className={`tab ${tab === k && !recipe ? 'on' : ''}`} onClick={() => { setRecipe(null); setTab(k); }}>
-              <Icon size={22} strokeWidth={tab === k && !recipe ? 2.4 : 1.8} />
+            <button key={k} className={`tab ${tab === k && !recipe ? 'on' : ''}`} aria-current={tab === k && !recipe ? 'page' : undefined} onClick={() => { setRecipe(null); setTab(k); }}>
+              <Icon size={22} strokeWidth={tab === k && !recipe ? 2.4 : 1.8} aria-hidden="true" />
               {l}
             </button>
           ))}

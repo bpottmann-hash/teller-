@@ -51,7 +51,7 @@ export default function EditEntry({ entry, onClose }: { entry: DiaryEntry | null
     <Sheet open onClose={onClose} title="Eintrag bearbeiten">
       <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         <div>
-          <h3>{entry.name}</h3>
+          <h2 style={{ fontSize: 18 }}>{entry.name}</h2>
           <div className="small muted">Bisher: {entry.amount}, {entry.kcal} kcal</div>
         </div>
         {base ? (
@@ -66,7 +66,7 @@ export default function EditEntry({ entry, onClose }: { entry: DiaryEntry | null
           <div className="row between">
             <span>Menge</span>
             <div className="stepper">
-              <button onClick={() => setFactor(Math.max(0.25, +(factor - 0.25).toFixed(2)))} aria-label="Weniger"><Minus size={16} /></button>
+              <button onClick={() => setFactor(Math.max(0.25, +(factor - 0.25).toFixed(2)))} disabled={factor <= 0.25} aria-label="Weniger"><Minus size={16} /></button>
               <b>{String(factor).replace('.', ',')}×</b>
               <button onClick={() => setFactor(+(factor + 0.25).toFixed(2))} aria-label="Mehr"><Plus size={16} /></button>
             </div>
@@ -74,16 +74,16 @@ export default function EditEntry({ entry, onClose }: { entry: DiaryEntry | null
         )}
         <div className="nutri">
           <div><b>{fmt(v.kcal)}</b><span>kcal</span></div>
-          <div><b style={{ color: 'var(--protein)' }}>{fmt(v.protein)} g</b><span>Protein</span></div>
-          <div><b style={{ color: 'var(--carbs)' }}>{fmt(v.carbs)} g</b><span>Kohlenh.</span></div>
-          <div><b style={{ color: 'var(--fat)' }}>{fmt(v.fat)} g</b><span>Fett</span></div>
+          <div><b className="c-protein">{fmt(v.protein)} g</b><span>Protein</span></div>
+          <div><b className="c-carbs">{fmt(v.carbs)} g</b><span>Kohlenh.</span></div>
+          <div><b className="c-fat">{fmt(v.fat)} g</b><span>Fett</span></div>
         </div>
       </div>
 
       <div className="list-label">Mahlzeit</div>
-      <Seg value={meal} onChange={setMeal} options={(Object.keys(MEAL_LABEL) as MealKey[]).map((m) => [m, MEAL_LABEL[m].replace('essen', '')])} />
+      <Seg label="Mahlzeit" value={meal} onChange={setMeal} options={(Object.keys(MEAL_LABEL) as MealKey[]).map((m) => [m, MEAL_LABEL[m].replace('essen', '')])} />
       <div className="list-label">Tag</div>
-      <input className="input" type="date" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} />
+      <input className="input" type="date" aria-label="Tag" value={date} max={todayISO()} onChange={(e) => e.target.value && setDate(e.target.value)} />
 
       <button className="btn" style={{ marginTop: 10 }} disabled={!valid} onClick={save}>Änderung speichern</button>
       <button className="btn ghost danger" onClick={() => {

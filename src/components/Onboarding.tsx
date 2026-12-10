@@ -28,7 +28,7 @@ const PACE_INFO: Record<Pace, [LucideIcon, string]> = {
 
 function Option({ on, emo: Icon, title, text, onClick }: { on: boolean; emo: LucideIcon; title: string; text?: string; onClick: () => void }) {
   return (
-    <button className={`option ${on ? 'on' : ''}`} onClick={onClick}>
+    <button className={`option ${on ? 'on' : ''}`} aria-pressed={on} onClick={onClick}>
       <div className="emo"><Icon size={21} strokeWidth={1.8} /></div>
       <div><b>{title}</b>{text && <span>{text}</span>}</div>
     </button>
@@ -74,22 +74,22 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
   const weeks = weeksToGoal(profile, targets);
 
   return (
-    <div className="page" style={{ minHeight: '100vh', paddingBottom: 'calc(24px + var(--safe-bottom))' }}>
-      <div className="row between" style={{ height: 40 }}>
+    <div className="page" style={{ minHeight: '100dvh', paddingBottom: 'calc(24px + var(--safe-bottom))' }}>
+      <div className="row between" style={{ height: 44 }}>
         {step > 0 ? <button className="icon-btn" onClick={() => setStep((s) => s - 1)} aria-label="Zurück"><ChevronLeft size={20} /></button> : <span />}
-        {key !== 'start' && <div className="bar" style={{ width: 140, background: 'var(--line)' }}><i style={{ width: `${(step / (steps.length - 1)) * 100}%`, background: 'var(--brand)' }} /></div>}
-        <span style={{ width: 36 }} />
+        {key !== 'start' && <div className="bar" role="progressbar" aria-label="Fortschritt der Analyse" aria-valuenow={step} aria-valuemin={0} aria-valuemax={steps.length - 1} style={{ width: 140, background: 'var(--line)' }}><i style={{ width: `${(step / (steps.length - 1)) * 100}%`, background: 'var(--brand)' }} /></div>}
+        <span style={{ width: 44 }} />
       </div>
 
       {key === 'start' && (
         <>
           <div style={{ width: 150, height: 150, marginTop: 20 }}>
-            <svg viewBox="0 0 100 100" width="150" height="150" aria-hidden>
-              <circle cx="51.5" cy="53" r="46" fill="rgba(27,36,32,.08)" /><circle cx="50" cy="50" r="46" fill="#fff" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="#ECEEE8" strokeWidth="6" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="#A23B6A" strokeWidth="6" strokeDasharray="70 300" transform="rotate(-90 50 50)" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="#E0A526" strokeWidth="6" strokeDasharray="60 300" strokeDashoffset="-70" transform="rotate(-90 50 50)" />
-              <circle cx="50" cy="50" r="40" fill="none" stroke="#7E8F2E" strokeWidth="6" strokeDasharray="40 300" strokeDashoffset="-130" transform="rotate(-90 50 50)" />
+            <svg viewBox="0 0 100 100" width="150" height="150" aria-hidden="true">
+              <circle cx="51.5" cy="53" r="46" style={{ fill: 'var(--plate-shadow)' }} /><circle cx="50" cy="50" r="46" style={{ fill: 'var(--plate)' }} />
+              <circle cx="50" cy="50" r="40" fill="none" strokeWidth="6" style={{ stroke: 'var(--plate-rim)' }} />
+              <circle cx="50" cy="50" r="40" fill="none" strokeWidth="6" strokeDasharray="70 300" transform="rotate(-90 50 50)" style={{ stroke: 'var(--protein)' }} />
+              <circle cx="50" cy="50" r="40" fill="none" strokeWidth="6" strokeDasharray="60 300" strokeDashoffset="-70" transform="rotate(-90 50 50)" style={{ stroke: 'var(--carbs)' }} />
+              <circle cx="50" cy="50" r="40" fill="none" strokeWidth="6" strokeDasharray="40 300" strokeDashoffset="-130" transform="rotate(-90 50 50)" style={{ stroke: 'var(--fat)' }} />
             </svg>
           </div>
           <h1 className="page-title">Willkommen bei Teller</h1>
@@ -117,7 +117,7 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
           <h1 className="page-title">Ein paar Eckdaten</h1>
           <p className="sub">Brauchen wir für deinen Grundumsatz.</p>
           <span className="small bold muted">Geschlecht</span>
-          <Seg value={d.sex} options={[['m', 'Männlich'], ['w', 'Weiblich']]} onChange={(sex) => up({ sex })} />
+          <Seg label="Geschlecht" value={d.sex} options={[['m', 'Männlich'], ['w', 'Weiblich']]} onChange={(sex) => up({ sex })} />
           <Num label="Alter" value={d.age} unit="J." onChange={(age) => up({ age })} />
         </>
       )}
@@ -183,18 +183,18 @@ export default function Onboarding({ initial, onDone }: { initial?: Profile | nu
       {key === 'result' && (
         <>
           <h1 className="page-title">Dein Plan, {d.name.split(' ')[0]}</h1>
-          <div className="card" style={{ background: 'var(--ink)', color: '#fff' }}>
-            <div className="small" style={{ color: '#B9C3BD' }}>Dein Tagesziel für „{GOAL_LABEL[d.goal]}“</div>
-            <div style={{ fontSize: 58, fontWeight: 700, letterSpacing: -2.4, lineHeight: 1.05, marginTop: 6 }}>{fmt(targets.kcal)} <span style={{ fontSize: 18, letterSpacing: 0, fontWeight: 500, color: '#B9C3BD' }}>kcal</span></div>
+          <div className="card" style={{ background: 'var(--ink)', color: 'var(--on-ink)' }}>
+            <div className="small" style={{ color: 'var(--on-ink-2)' }}>Dein Tagesziel für „{GOAL_LABEL[d.goal]}“</div>
+            <div style={{ fontSize: 58, fontWeight: 700, letterSpacing: -2.4, lineHeight: 1.05, marginTop: 6 }}>{fmt(targets.kcal)} <span style={{ fontSize: 18, letterSpacing: 0, fontWeight: 500, color: 'var(--on-ink-2)' }}>kcal</span></div>
           </div>
           <div className="nutri card">
-            <div><b style={{ color: 'var(--protein)' }}>{targets.protein} g</b><span>Protein</span></div>
-            <div><b style={{ color: 'var(--carbs)' }}>{targets.carbs} g</b><span>Kohlenhydrate</span></div>
-            <div><b style={{ color: 'var(--fat)' }}>{targets.fat} g</b><span>Fett</span></div>
+            <div><b className="c-protein">{targets.protein} g</b><span>Protein</span></div>
+            <div><b className="c-carbs">{targets.carbs} g</b><span>Kohlenhydrate</span></div>
+            <div><b className="c-fat">{targets.fat} g</b><span>Fett</span></div>
             <div><b>{targets.fiber} g</b><span>Ballaststoffe</span></div>
           </div>
           <div className="card" style={{ display: 'flex', flexDirection: 'column', gap: 8, fontSize: 14 }}>
-            <h3>So haben wir gerechnet</h3>
+            <h2>So haben wir gerechnet</h2>
             <div className="row between"><span className="muted">Grundumsatz</span><b>{fmt(targets.bmr)} kcal</b></div>
             <div className="row between"><span className="muted">Aktivitätsfaktor (PAL)</span><b>× {targets.pal.toFixed(2).replace('.', ',')}</b></div>
             <div className="row between"><span className="muted">Gesamtumsatz</span><b>{fmt(targets.tdee)} kcal</b></div>

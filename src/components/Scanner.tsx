@@ -126,7 +126,7 @@ export default function Scanner({ onCode }: { onCode: (code: string) => void }) 
           <div className="frame" />
           <div className="line" />
           {torch && (
-            <button className="icon-btn" onClick={toggleTorch} aria-label="Licht" style={{ position: 'absolute', bottom: 14, right: 14, background: torch.on ? '#fff' : 'rgba(255,255,255,.5)' }}>
+            <button className={`icon-btn torch ${torch.on ? 'on' : ''}`} onClick={toggleTorch} aria-label={torch.on ? 'Licht aus' : 'Licht an'} aria-pressed={torch.on}>
               <Flashlight size={18} />
             </button>
           )}
@@ -134,8 +134,8 @@ export default function Scanner({ onCode }: { onCode: (code: string) => void }) 
       )}
       <p className="small muted center">Barcode waagerecht in den Rahmen halten, ca. 10–15 cm Abstand.</p>
       <form className="row" onSubmit={(e) => { e.preventDefault(); if (manual.trim()) onCode(manual.trim()); }}>
-        <input className="input" inputMode="numeric" placeholder="Barcode eintippen" value={manual} onChange={(e) => setManual(e.target.value.replace(/\D/g, ''))} />
-        <button className="btn" style={{ width: 'auto' }} type="submit">OK</button>
+        <input className="input" inputMode="numeric" aria-label="Barcode eintippen" placeholder="Barcode eintippen" value={manual} onChange={(e) => setManual(e.target.value.replace(/\D/g, ''))} />
+        <button className="btn auto" type="submit">OK</button>
       </form>
     </div>
   );

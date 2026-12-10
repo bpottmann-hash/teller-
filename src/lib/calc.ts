@@ -140,14 +140,48 @@ export const PACE_LABEL: Record<Pace, string> = {
 /** Schritte, die im Aktivitätsfaktor (Alltag) schon eingerechnet sind. */
 export const BASELINE_STEPS: Record<Everyday, number> = { wenig: 5000, mittel: 7500, viel: 10000 };
 
+/** Aktive Energie, die im Aktivitätsfaktor schon steckt: Gesamtumsatz − Grundumsatz − ca. 10 % für die Verdauung. */
+export function expectedActiveKcal(p: Profile): number {
+  const b = bmr(p);
+  return Math.max(0, b * pal(p) * 0.9 - b);
+}
+
+const round10 = (v: number) => Math.round(v / 10) * 10;
+
 /**
- * Bonus-kcal für Bewegung über dem üblichen Alltagsniveau.
- * Grob 0,0005 kcal je Schritt und kg Körpergewicht (≈ 0,05 kcal/Schritt bei 95 kg).
- * Sport ist schon über den PAL abgedeckt, daher zählen nur zusätzliche Schritte. Max. 600 kcal.
+ * Bonus aus Schritten: grob 0,0005 kcal je Schritt und kg Körpergewicht (≈ 0,05 kcal/Schritt bei 95 kg).
+ * Nur Schritte über dem Alltagsniveau zählen, max. 600 kcal.
  */
-export function activityBonus(p: Pick<Profile, 'everyday' | 'weightKg'>, steps: number | undefined): number {
+export function stepsBonus(p: Pick<Profile, 'everyday' | 'weightKg'>, steps: number | undefined): number {
   if (!steps) return 0;
   const extra = steps - BASELINE_STEPS[p.everyday];
   if (extra <= 0) return 0;
-  return Math.min(600, Math.round((extra * 0.0005 * p.weightKg) / 10) * 10);
+  return Math.min(600, round10(extra * 0.0005 * p.weightKg));
 }
+
+/**
+ * Bonus aus aktiver Energie (Apple Health): zählt, was über der im PAL eingeplanten Bewegung liegt.
+ * Nur 80 %, weil Uhren und iPhone aktive Kalorien eher überschätzen. Max. 800 kcal.
+ * So zählt auch Krafttraining, bei dem kaum Schritte zusammenkommen.
+ */
+export function energyBonus(p: Profile, activeKcal: number | undefined): number {
+  if (!activeKcal) return 0;
+  const surplus = activeKcal - expectedActiveKcal(p);
+  if (surplus <= 0) return 0;
+  return Math.min(800, round10(surplus * 0.8));
+}
+
+export interface BonusInfo {
+  kcal: number;
+  source: 'schritte' | 'energie' | null;
+}
+
+/** Bewegungsbonus des Tages: der größere der beiden Werte (nie beide zusammen, sonst doppelt gezählt). */
+export function activityBonusInfo(p: Profile, day: { steps?: number; activeKcal?: number } | undefined): BonusInfo {
+  const s = stepsBonus(p, day?.steps);
+  const e = energyBonus(p, day?.activeKcal);
+  const kcal = Math.min(800, Math.max(s, e));
+  return { kcal, source: kcal <= 0 ? null : e > s ? 'energie' : 'schritte' };
+}
+
+export const activityBonus = (p: Profile, day: { steps?: number; activeKcal?: number } | undefined) => activityBonusInfo(p, day).kcal;
