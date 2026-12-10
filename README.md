@@ -60,7 +60,7 @@ Adresse in **Safari** öffnen → Teilen-Symbol → **„Zum Home-Bildschirm"**.
 ## Konto, Sync & Apple Health
 
 1. Kostenloses Projekt auf supabase.com anlegen (Region Frankfurt), unter *Authentication → Providers → Email* „Confirm email" ausschalten.
-2. `supabase/schema.sql` im SQL Editor ausführen.
+2. `supabase/schema.sql` im SQL Editor ausführen. **Bestehendes Projekt aktualisieren:** stattdessen `supabase/update-auf-v0.9.sql` (enthält v0.6–v0.9, darf mehrfach laufen).
 3. Project URL und anon/publishable key in `src/config.ts` eintragen.
 4. In der App: Profil → Konto → Apple Health → „Kurzbefehl einrichten“.
 
